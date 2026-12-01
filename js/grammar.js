@@ -177,7 +177,7 @@ function goDone(){location.href='./#/me/a/'+encodeURIComponent(STEP.a)+'/done/'+
 const OPENED=Date.now();
 
 /* every finished exercise goes to the teacher (25.11.2026): queued in this browser, re-sent until the server has it (stored once per cid) */
-const CLOUD_URL="https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
+const CLOUD_URL="https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-g3";
 const RQ=ST+'rq:'+UID;let rqBusy=false;
 const isStu=()=>!!(SESSION&&SESSION.t&&SESSION.id&&SESSION.role!=='teacher');
 async function rqFlush(){if(!isStu()||rqBusy)return;let q=[];try{q=JSON.parse(ls(RQ)||'[]')}catch(e){}if(!q.length)return;rqBusy=true;const sent=[];

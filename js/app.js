@@ -148,7 +148,7 @@ const FEEL=(()=>{
 })();
 
 /* =================== SETTINGS =================== */
-const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api";
+const CLOUD_URL = "https://tuffyskazbkbezsghgtk.supabase.co/functions/v1/api-g3";
 const BOOSTER_URL = "https://toxirovteacher.github.io/edunest-multilevel/booster.html";
 const G3 = true;
 const GROUPS = G3?["DOLPHINS","PENGUINS"]:["SHARKS","FARMERS","GUEST"];
@@ -309,10 +309,13 @@ function showLogin(role){
 }
 function bindEnter(go_){document.querySelectorAll('#loginForm input').forEach((i,k,all)=>i.onkeydown=e=>{if(e.key==='Enter'){if(all[k+1])all[k+1].focus();else go_()}})}
 function busy(on,msg){const b=$('#btnGo');if(b)b.disabled=on;$('#loginMsg').innerHTML=on?`<div class="loading"><div class="spin"></div>${msg||'Yuklanmoqda…'}</div>`:''}
+/* api v16 (01.12.2026, his student's report): the server answers error 'program' to a student of the other program; this says where to go */
+const progMsg=()=>G3?'<p class="lerr">Bu — General English 3 platformasi. Siz Multi-Level o‘quvchisisiz: o‘z platformangizga kiring.</p><a class="btn red big block" href="https://toxirovteacher.github.io/edunest-multilevel/">Multi-Level platformasiga o‘tish</a>'
+  :'<p class="lerr">Bu — Multi-Level platformasi. Siz General English 3 o‘quvchisisiz: o‘z platformangizga kiring.</p><a class="btn red big block" href="https://toxirovteacher.github.io/edunest-general-3/">General English 3 platformasiga o‘tish</a>';
 const pinIn=(id,label)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" class="bigin pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="${id==='inPin'?'current-password':'new-password'}" placeholder="••••"></div>`;
 async function studentLogin(){
   const q=$('#inId').value.trim();if(!q){$('#inId').focus();return}
-  const body={action:'login',q,v:'ml'};   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026) */
+  const body={action:'login',q,v:'ml',site:G3?'g3':'ml'};   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026); site (api v16, 01.12.2026): which site this is, the server lets only its own program's students in */
   if(ui.lstep==='pin'){const p=$('#inPin').value.trim();if(!/^\d{4,8}$/.test(p)){toast('Parol 4–8 ta raqam');$('#inPin').focus();return}body.pin=p}
   if(ui.lstep==='setup'){const a=$('#inPin1').value.trim(),b=$('#inPin2').value.trim();
     if(!/^\d{4,8}$/.test(a)){toast('Parol 4–8 ta raqamdan iborat bo‘lsin');$('#inPin1').focus();return}
@@ -323,6 +326,7 @@ async function studentLogin(){
   busy(false);
   if(!j){toast('Internet yo‘q. Qayta urining.');return}
   if(j.ok){store(ST+'lastId',q);enter(j);return}
+  if(j.error==='program'){$('#loginMsg').innerHTML=progMsg();$('#loginMsg').scrollIntoView({block:'center',behavior:'smooth'});return}   /* on a phone it sits under the button */
   if(j.error==='not found'){toast('Bu ID topilmadi. Ustozga murojaat qiling.');$('#inId').select();return}
   if(j.error==='locked'){$('#loginMsg').innerHTML='<p class="lerr">Ko‘p marta noto‘g‘ri parol kiritildi. 15 daqiqadan keyin urinib ko‘ring yoki ustozdan parolni yangilashni so‘rang.</p>';return}
   if(j.error==='setup'){ui.lstep='setup';$('#pinBox').innerHTML=`<div class="pinnote">Birinchi kirish. O‘zingizga 4–8 xonali raqamli parol o‘ylab toping va uni hech kimga aytmang.</div>${pinIn('inPin1','Yangi parol (4–8 raqam)')}${pinIn('inPin2','Parolni takrorlang')}`;$('#btnGo').textContent='Parolni saqlash va kirish';bindEnter(studentLogin);$('#inPin1').focus();return}
@@ -361,7 +365,7 @@ async function tgFlow(mode,box){
   let n=0,busyP=false;const end=Date.now()+14*60e3;
   const poll=async()=>{if(busyP||!document.body.contains(box))return;if(Date.now()>end){(ui.tgStop=true);$('#tgStat').innerHTML=TGST.expired;return}
     busyP=true;let r=null;try{r=await cpost({action:'tgPoll',nonce:j.nonce})}catch(e){}busyP=false;if(!r||!document.body.contains(box))return;
-    if(!r.ok){(ui.tgStop=true);$('#tgStat').innerHTML=TGST.expired;return}
+    if(!r.ok){(ui.tgStop=true);if(r.error==='program')box.innerHTML='<div class="tgcard" id="tgStat">'+progMsg()+'</div>';else $('#tgStat').innerHTML=TGST.expired;return}
     if(r.st==='done'||r.student){(ui.tgStop=true);sfx('done');
       if(mode==='link'){closeModals();toast('Telegram ulandi'+(r.tgu?': '+r.tgu:''));lastFetch=0;P=null;route();return}
       store(ST+'lastId',r.uid);enter(r);return}
@@ -563,7 +567,7 @@ function tracks(p){
 
 /* ================= STUDENT ================= */
 const STABS=[['home','Topshiriqlar',IC.map],['liga','Reyting',IC.cup],['profil','Profil','<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>']];
-const meQ=()=>({action:'me',id:U.id,t:U.t,v:'ml'});   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026) */
+const meQ=()=>({action:'me',id:U.id,t:U.t,v:'ml',site:G3?'g3':'ml'});   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026); site: see studentLogin (api v16) */
 let lastFetch=0;
 async function me(h){
   if(h[1]==='b'&&h[2]){if(!P){try{P=JSON.parse(store(ST+'p:'+U.id)||'null')}catch(e){}}if(P&&!P.xp)P=null;
@@ -579,7 +583,7 @@ async function me(h){
   if(Date.now()-lastFetch<15000&&P)return;
   try{const j=await cget(meQ());lastFetch=Date.now();
     if(j&&j.ok){P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();qFlush();bxFlush();rqFlush()}
-    else if(j&&!j.ok){toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}
+    else if(j&&!j.ok){if(j.error==='program'){logout(true);modal(progMsg(),[{t:'Yopish'}])}else{toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}}   /* 'program' (api v16): signed out of THIS site only (its own ST keys) */
   catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':'three'}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}">${ic}<span>${l}</span></a>`).join('')}</nav>`}
@@ -1396,6 +1400,18 @@ function addStudentBox(mode){mode=mode||'one';const F={id:nextId(),name:'',phone
     $('#impInfo').textContent=F.rows.length?`${F.rows.length} ta qator: ${nw} ta yangi, ${F.rows.length-nw} ta bor`:''};t.focus()}
 }
 function tSettings(){
+  if(G3){   /* api-g3 (01.12.2026, the split): the teacher password, guest code, Telegram bot and AI are shared by every site and changed only in the Multi-Level panel */
+    $('#tBody').innerHTML=`<div class="setg">
+    <div class="card sec"><h3>Umumiy sozlamalar</h3>
+      <p class="muted">Bu sozlamalar Multi-Level panelida: ustoz paroli, mehmon kodi, Telegram bot va AI kaliti. Ularni o‘sha yerda o‘zgartiring.</p>
+      <a class="btn navy" href="https://toxirovteacher.github.io/edunest-multilevel/" target="_blank" rel="noopener">Multi-Level platformasiga o‘tish</a></div>
+    <div class="card sec"><h3>Telegram bot</h3>
+      ${TD.tgBot?`<p class="muted">Ulangan: <a href="https://t.me/${esc(TD.tgBot)}" target="_blank" rel="noopener"><b>@${esc(TD.tgBot)}</b></a>. O‘quvchilar saytga Telegram orqali kiradi; ularning Telegram raqami va @username’i ro‘yxatda ko‘rinadi.</p>`:'<p class="muted">Bot ulanmagan.</p>'}
+      <p><b>${TD.roster.filter(r=>r.type!=='guest'&&r.tg).length}</b> / ${TD.roster.filter(r=>r.type!=='guest').length} o‘quvchi Telegram ulagan.</p></div>
+    <div class="card sec"><h3>O‘quvchi parollari</h3>
+      <p class="muted">Har bir o‘quvchi birinchi kirishda o‘ziga 4–8 xonali parol o‘ylab topadi. Parolni unutgan o‘quvchining profilini oching va “Parolni yangilash” ni bosing: keyingi kirishda u yangi parol o‘ylab topadi.</p>
+      <p><b>${TD.roster.filter(r=>r.type!=='guest'&&r.hasPin).length}</b> / ${TD.roster.filter(r=>r.type!=='guest').length} o‘quvchi parol o‘rnatgan.</p></div>
+  </div>`;return}
   $('#tBody').innerHTML=`<div class="setg">
     <div class="card sec"><h3>Mehmon kodi</h3>
       <p class="muted">Yangi kelgan o‘quvchilarga darsda ayting. Kodsiz hech kim mehmon sifatida kira olmaydi. Mehmonlar 3 kun foydalanadi.</p>
