@@ -609,4 +609,9 @@ async function boot(){
   route();
 }
 FEEL.init({ns:ST,ambient:true});   /* sound, vibration and press feedback (FEEL, top of this script; 26.11.2026) */
+/* 06.12.2026, from Multi-Level eb98cf3: an iPhone keeps this page's audio type for the whole tab and then refuses the microphone on
+   the next page (AI Speaking). Leaving this page gives the tab its normal type back; the back button brings 'ambient' back. */
+{let left=null;
+ addEventListener('pagehide',()=>{try{const s=navigator.audioSession;if(s&&s.type!=='auto'){left=s.type;s.type='auto'}}catch(e){}});
+ addEventListener('pageshow',e=>{const t=left;left=null;if(e.persisted&&t==='ambient')try{navigator.audioSession.type='ambient'}catch(x){}})}
 boot();

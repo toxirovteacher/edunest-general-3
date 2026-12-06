@@ -550,7 +550,12 @@ function spCard(part,set){   // the prompt card shown on screen during the part
   return '';
 }
 let SPS=null;
-async function spMic(){if(SPS&&SPS.active)return SPS;SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
+/* 06.12.2026, from Multi-Level dbce4e3: iOS 27 mutes an open microphone for good when a text is read aloud; on iPhone/iPad the
+   microphone is closed while a text is read (spSay) and opened again after the question's reading; a muted one is never reused. */
+function spIOS(){const ua=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+async function spMic(){if(SPS&&SPS.active&&!(spIOS()&&SPS.getAudioTracks().some(t=>t.muted)))return SPS;if(SPS)spMicOff();
+  if(spIOS())try{speechSynthesis.cancel()}catch(e){}
+  SPS=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});return SPS}
 function spMicOff(){try{if(SPS)SPS.getTracks().forEach(t=>t.stop())}catch(e){}SPS=null}
 addEventListener('pagehide',spMicOff);
 function spRec(stream){
@@ -572,7 +577,7 @@ async function spWav(blob){   // any recorded format → 16 kHz mono 16-bit WAV 
   const wav=new Blob([dv],{type:'audio/wav'});const b64=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]||'');fr.readAsDataURL(wav)});
   return {b64,sec:buf.duration,rms,url:URL.createObjectURL(wav)};
 }
-function spSay(t){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};try{if(!window.speechSynthesis)return fin();speechSynthesis.cancel();
+function spSay(t){if(spIOS())spMicOff();return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};try{if(!window.speechSynthesis)return fin();speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices();u.lang='en-GB';u.rate=.95;const v=vs.find(v=>/^en[-_]GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
   u.onend=u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,Math.min(15000,1500+t.length*90))}catch(e){fin()}})}
 function spBeep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.36);setTimeout(()=>c.close&&c.close(),600)}catch(e){}}
@@ -642,6 +647,7 @@ function speakPage(){
   const count=(sec,onTick,onEnd)=>new Promise(res=>{let t=sec;onTick(t);run.timer=setInterval(()=>{if(run.stopped){clearInterval(run.timer);return}t--;onTick(t);if(t<=0){clearInterval(run.timer);res()}},1000);run.skip=()=>{clearInterval(run.timer);res()}});
   const step=async()=>{if(!run||run.stopped)return;const s=run.steps[run.i],me=run;
     frame('say','🔊','Savol o‘qilmoqda…');await spSay(s.say);if(me.stopped)return;
+  if(spIOS()){await spMic().catch(()=>{});if(me.stopped){if(!run||run.stopped)spMicOff();return}}   // iOS 27: the microphone again, see spMic
     const tick=u=>t=>{const b=document.querySelector('.spclock .ring b');if(b&&!me.stopped)b.textContent=t+u};
     frame('prep',s.prep,s.prep>=30?'Tayyorlaning — kalit so‘zlarni o‘ylang':'Tayyorlaning…',s.prep>=30?'<button type="button" class="spgo" id="sskip">Tayyorman — boshlash</button>':'');
     const pc=count(s.prep,tick(''));const k1=$('#sskip');if(k1)k1.onclick=()=>run.skip();await pc;if(me.stopped)return;
@@ -871,6 +877,12 @@ function script(){
 }
 
 /* ---------- audio ---------- */
+/* iPhone (06.12.2026, from Multi-Level 9cd1c48): the page's sounds set the tab to 'ambient', which silent mode mutes; while the
+   listening audio plays the tab is 'playback', and its own type comes back when it stops. Android, computers: no change. */
+const LSES={prev:null,
+  on(){try{const s=navigator.audioSession;if(s&&s.type!=='playback'){this.prev=s.type;s.type='playback'}}catch(e){}},
+  off(){try{const s=navigator.audioSession;if(s&&this.prev!=null){if(s.type==='playback')s.type=this.prev;this.prev=null}}catch(e){}}};
+addEventListener('pagehide',()=>LSES.off());
 async function player(){
   const pl=$('#pl');pl.innerHTML=`<div class="player"><div class="spin" style="width:30px;height:30px;margin:0;border-color:rgba(255,255,255,.25);border-top-color:#fff"></div><span class="lbl">Audio yuklanmoqda…</span></div>`;
   const direct=/\.mp3$/i.test(SEC.audio||'');
@@ -885,11 +897,11 @@ async function player(){
   const f=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'–:––';
   const tu=()=>{const a=$('#t0'),b=$('#sb');if(!a)return;a.textContent=f(au.currentTime);if(au.duration&&b)b.value=Math.round(au.currentTime/au.duration*1000)};
   au.onloadedmetadata=()=>{const t=$('#t1');if(t)t.textContent=f(au.duration)};au.ontimeupdate=tu;
-  au.onplay=()=>{const b=$('#pp');if(b){b.innerHTML=Pa;b.setAttribute('aria-label','Pauza')}};
-  au.onpause=()=>{const b=$('#pp');if(b){b.innerHTML=P;b.setAttribute('aria-label','Ijro etish')}};
+  au.onplay=()=>{LSES.on();const b=$('#pp');if(b){b.innerHTML=Pa;b.setAttribute('aria-label','Pauza')}};
+  au.onpause=()=>{if(au.paused)LSES.off();const b=$('#pp');if(b){b.innerHTML=P;b.setAttribute('aria-label','Ijro etish')}};
   au.onerror=()=>{const l=$('#t1');if(l)l.textContent='xato'};
   if(au.duration)$('#t1').textContent=f(au.duration);tu();
-  $('#pp').onclick=()=>au.paused?au.play():au.pause();
+  $('#pp').onclick=()=>{if(au.paused){LSES.on();au.play()}else au.pause()};
   $('#bk').onclick=()=>{au.currentTime=Math.max(0,au.currentTime-10)};
   $('#sb').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
 }
