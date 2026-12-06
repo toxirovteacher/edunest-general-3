@@ -604,6 +604,7 @@ function drawMe(){
   if(!same)view().innerHTML=html;ui.lgHtml=tab==='liga'?html:null;
   if(tab==='liga'&&!same)lgRun();
   if(tab==='liga')bindLg();
+  document.querySelectorAll('[data-lgv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'lgv:'+U.id,b.dataset.lgv);drawMe()});   /* Reyting: "Bu hafta" / "Umumiy" (06.12.2026 fix: was missing) */
   const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop(P)};   /* Reyting: the rules bar */
   if(tab==='liga'&&ui.toRules&&lrb){ui.toRules=0;setTimeout(()=>rulesPop(P),300)}
   if(tab==='profil')bindProf();
