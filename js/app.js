@@ -278,14 +278,15 @@ function showLogin(role){
     <a class="lback" href="#/">← Bosh sahifa</a>
     ${role==='teacher'?`<h2 class="lx-h">Ustoz paneli</h2><p class="lx-sub">Faqat ustoz uchun. Parolni hech kimga bermang.</p>`:`
     <h2 class="lx-h">${role==='guest'?'Mehmon sifatida kirish':'Hisobingizga kiring'}</h2>
-    <p class="lx-sub">${role==='guest'?'Darsga endi kelgan bo‘lsangiz, ustoz aytgan kod bilan 3 kun foydalanasiz.':'Telegram orqali yoki ID raqamingiz va parolingiz bilan.'}</p>
+    <p class="lx-sub">${role==='guest'?'Darsga endi kelgan bo‘lsangiz, ustoz aytgan kod bilan 3 kun foydalanasiz.':G3?'DOLPHINS yoki PENGUINS guruhidamisiz? Ustoz bergan ID bilan kiring.':'Telegram orqali yoki ID raqamingiz va parolingiz bilan.'}</p>
     ${G3?'':`<div class="lx-seg" role="tablist"><button role="tab" aria-selected="${role==='student'}" class="${role==='student'?'on':''}" data-r="student">O‘quvchi</button><button role="tab" aria-selected="${role==='guest'}" class="${role==='guest'?'on':''}" data-r="guest">Mehmon</button></div>`}`}
     ${role==='student'?`
       <div id="tgBox"></div>
       <div class="field"><label for="inId">ID raqamingiz</label><input id="inId" class="bigin" inputmode="numeric" autocomplete="username" placeholder="63001" value="${esc(last||'')}" enterkeyhint="next"></div>
       <div id="pinBox"></div>
       <button class="btn red big block" style="margin-top:18px" id="btnGo">Davom etish</button>
-      <p class="lx-hint">ID raqamingizni EDUNEST o‘quv markazidan bilib olasiz. Birinchi kirishda o‘zingizga 4–8 xonali parol o‘ylab topasiz.</p>`
+      <p class="lx-hint">${G3?'<b>Birinchi marta:</b> ID ni yozing, keyin o‘zingizga 4–8 xonali parol o‘ylab topasiz. <b>Qaytgan bo‘lsangiz:</b> Telegram orqali bir bosishda yoki ID va parolingiz bilan. Telegram faqat sizni tanish uchun: platforma ismingiz va guruhingizni ko‘radi, parol so‘ramaydi. Parolni unutsangiz yoki ID ni bilmasangiz, ustozga yozing.':'ID raqamingizni EDUNEST o‘quv markazidan bilib olasiz. Birinchi kirishda o‘zingizga 4–8 xonali parol o‘ylab topasiz.'}</p>
+      ${G3?'<p class="lx-hint"><a href="#/namuna/5a">Guruhda emasmisiz? 5A namunaviy darsini kirishsiz sinab ko‘ring →</a></p>':''}`
     :role==='guest'?`
       <div class="field"><label for="inName">Ism va familiya</label><input id="inName" autocomplete="name" placeholder="Qo'zivoy Qo'chqorov" enterkeyhint="next"></div>
       <div class="field"><label for="inPhone">Telefon raqam</label>
@@ -424,13 +425,25 @@ function renderQuiz(){const box=$('#lpQuiz');if(!box||G3||box.dataset.on)return;
     box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===q[2])ok++;
       box.querySelectorAll('[data-k]').forEach(x=>{x.disabled=true;if(+x.dataset.k===q[2])x.classList.add('ok');else if(x===b)x.classList.add('no')});
       setTimeout(()=>{i++;draw()},650)})};draw()}
-function showLanding(){document.title=G3?'EDUNEST · General English 3':'EDUNEST · Multi-Level';renderShow();renderQuiz();document.body.classList.remove('st-mode');$('#app').classList.add('hide');$('#login').classList.add('hide');$('#themeFloat').classList.add('hide');$('#landing').classList.remove('hide')}
+function lpMenu(){const b=$('#lpMenu'),n=$('#lpNav');if(!b||b.dataset.on)return;b.dataset.on=1;
+  const set=o=>{n.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};
+  b.onclick=()=>{const o=b.getAttribute('aria-expanded')!=='true';set(o);if(o){const a=n.querySelector('a:not(.ml)');if(a)a.focus()}};
+  n.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus()}})}
+function showLanding(){lpMenu();document.title=G3?'EDUNEST · General English 3':'EDUNEST · Multi-Level';renderShow();renderQuiz();document.body.classList.remove('st-mode');$('#app').classList.add('hide');$('#login').classList.add('hide');$('#themeFloat').classList.add('hide');$('#landing').classList.remove('hide')}
+/* V2 06.12.2026: the public 5A sample (js/lesson.js). It never calls the server and never saves a result */
+function showNamuna(key){document.body.classList.remove('st-mode');['#app','#login','#landing','#c1page'].forEach(x=>$(x).classList.add('hide'));$('#themeFloat').classList.add('hide');
+  $('#namuna').classList.remove('hide');const L=window.G3L&&G3L.LESSONS[key];document.title=(L?L.unit+' namunaviy dars':'Namunaviy dars')+' · EDUNEST General English 3';
+  G3L.mount($('#namunaBox'),L?key:'5a',{mode:'public',after:()=>`<div class="ls-end"><p><b>Bu — namunaviy dars.</b> Guruh topshiriqlari, natijalar va km faqat DOLPHINS va PENGUINS o‘quvchilari uchun, ustoz bergan ID bilan.</p>
+    <div class="ls-row"><a class="ls-btn" href="#/login">O‘quvchi sifatida kirish</a><a class="ls-btn line" href="#/" data-enroll>Darsga yozilish</a></div></div>`});
+  const nb=$('#namuna');if(!nb.dataset.on){nb.dataset.on=1;nb.addEventListener('click',e=>{if(e.target.closest('[data-enroll]')){e.preventDefault();go('#/');setTimeout(()=>{const s=$('#lp-enroll');if(s)s.scrollIntoView()},80)}},true)}}
 function showC1(){document.body.classList.remove('st-mode');['#app','#login','#landing'].forEach(x=>$(x).classList.add('hide'));$('#themeFloat').classList.add('hide');$('#c1page').classList.remove('hide');scrollTo(0,0);
   document.title='C1 Listening yo‘li · A\'zamjon Toxirov · EDUNEST'}
 function renderShow(){const box=$('#lpShow');if(!box||box.dataset.done)return;box.dataset.done=1;
   const items=G3?[['u5a','5A · Fast forward','Comparatives, as … as va sonlar: dars va mashqlar'],['u5b','5B · Superlative cities?','Superlatives va shahar so‘zlari: dars va mashqlar'],['grammar','Past Simple, Would - Used to','Grammatika: dars, formula va mashqlar']]:[['lmock','Listening Mock Tests','16 ta to‘liq test: audio, natija va sertifikat'],['reading','Reading Mock Tests','7 ta to‘liq test: natija va sertifikat'],['booster','Reading Part 1 Booster','30 ta matn, har birida 5 xil mashq'],
     ['rp3','Reading Part 3 · Sarlavhalar','12 ta matn, tahlil va tarjima bilan'],['wr2','Writing namunalari','30 ta Part 1 savol va 60 ta Part 2 mavzu, C1 javoblar'],['vocab','Speaking iboralari','60 ta ibora: tarjima, misol va mashqlar']];
-  box.innerHTML=items.map(([k,t,d],i)=>`<div class="lp-sc">${coverHTML(k,i,'<span class="tbadge">🔒 O‘quvchilar uchun</span>')}<div class="lp-scb"><b>${t}</b><small>${d}</small></div></div>`).join('');lpFx()}
+  box.innerHTML=items.map(([k,t,d],i)=>G3&&k==='u5a'?`<a class="lp-sc lp-sc-go" href="#/namuna/5a">${coverHTML(k,i,'<span class="tbadge">▶ Namunaviy dars · ochiq</span>')}<div class="lp-scb"><b>${t}</b><small>Qiyosiy sifat va as … as: qoida, ishlangan misol, 3 ta savol. Kirish shart emas.</small><span class="lp-sc-cta">5A namunaviy darsini sinash →</span></div></a>`
+    :`<div class="lp-sc">${coverHTML(k,i,'<span class="tbadge">🔒 O‘quvchilar uchun</span>')}<div class="lp-scb"><b>${t}</b><small>${d}</small></div></div>`).join('');lpFx()}
 /* landing motion: sections rise in as they scroll into view; band numbers count up once. Content stays visible without JS. */
 function lpFx(){const L=$('#landing');if(!L||L.dataset.fx||!('IntersectionObserver' in window))return;L.dataset.fx=1;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -454,8 +467,9 @@ addEventListener('hashchange',route);
 function setBack(parent,label){ui.parent=parent;const b=$('#backBtn');b.classList.toggle('hide',!parent);b.innerHTML=`<span class="ar">←</span>${label||'Orqaga'}`}
 const view=()=>$('#view');
 function route(){
-  closeModals();scrollTo(0,0);
+  closeModals();scrollTo(0,0);$('#namuna').classList.add('hide');
   if(location.hash.startsWith('#/c1')&&!G3){showC1();return}
+  if(G3&&location.hash.startsWith('#/namuna')){showNamuna(location.hash.split('/')[2]||'5a');return}   /* V2 06.12.2026: the public sample, signed in or not */
   if(!U){if(location.hash.startsWith('#/login'))showLogin();else showLanding();return}
   const h=location.hash.replace(/^#\/?/,'').split('/');
   if(U.role==='teacher'){
@@ -575,7 +589,7 @@ function tracks(p){
   const b={aid:BOOSTER_AID,title:'Reading Part 1 Booster',sub:'30 ta matn, har birida A–E mashqlari',booster:true,cover:'booster',
     steps:Array.from({length:BOOSTER_TESTS},(_,i)=>{const t=st.tests[i+1];const done=!!(t&&t.kwt&&t.res);
       return{t:'Test '+(i+1),done,score:t&&t.res?t.res.score:null,xp:done?bxp(p,t.res.score):null,pack:Math.floor(i/10)+1}})};
-  const own=(p.assignments||[]).filter(mineA).filter(a=>!isSoon(a)).map(a=>({aid:a.aid,title:a.title,sub:a.note||'',xpEach:a.xp,cover:a.cover||'',
+  const own=(p.assignments||[]).filter(mineA).filter(a=>!isSoon(a)).map(a=>({aid:a.aid,title:a.title,sub:a.note||'',xpEach:a.xp,cover:a.cover||'',due:a.due||'',
     steps:a.steps.map((s,i)=>({t:s.t||('Bosqich '+(i+1)),l:s.l,done:((p.progress||{})[a.aid+':'+i])==='done',xp:a.xp,info:((p.info||{})[a.aid+':'+i])||''}))}));
   return (G3?own:[b,...own]).map(t=>{const d=t.steps.filter(s=>s.done).length;const cur=t.steps.findIndex(s=>!s.done);return{...t,done:d,total:t.steps.length,cur,finished:d===t.steps.length}});
 }
@@ -589,6 +603,12 @@ async function me(h){
     if(!P){view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
       try{const j=await cget(meQ());if(j&&j.ok){lastFetch=Date.now();P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P))}}catch(e){}}
     if(!P){go('#/me',true);return}bxOpen(+h[2]);return}
+  if(h[1]==='dars'){document.body.classList.add('st-mode');setBack('#/me','Topshiriqlar');ui.stab='dars';const k=window.G3L&&G3L.LESSONS[h[2]]?h[2]:'5a';
+    if(!P){try{P=JSON.parse(store(ST+'p:'+U.id)||'null')}catch(e){}}
+    view().innerHTML='<div class="wrap st anim"><div id="darsBox"></div></div>'+stNav('home');
+    const nx=P?tracks(P).find(t=>!t.finished&&unitOf(t)===k):null;
+    G3L.mount($('#darsBox'),k,{mode:'student',after:()=>nx?`<div class="ls-end"><p><b>Endi darslikdagi mashq:</b> ${esc(nx.title)} · ${nx.cur+1}-bosqich / ${nx.total}. U yerda natija ustozga yuboriladi.</p><div class="ls-row"><a class="ls-btn" href="#/me/a/${encodeURIComponent(nx.aid)}">Topshiriqqa o‘tish →</a></div></div>`
+      :`<div class="ls-end"><div class="ls-row"><a class="ls-btn" href="#/me">Topshiriqlarga qaytish</a></div></div>`});return}
   if(h[1]==='a'&&h[3]==='done'&&h[4]!=null){ui.pendingDone={aid:decodeURIComponent(h[2]),i:+h[4]};history.replaceState(null,'','#/me/a/'+h[2]);h=h.slice(0,3)}
   const tab=h[1]==='liga'?'liga':h[1]==='profil'?'profil':h[1]==='a'&&h[2]?'map':'home';ui.stab=tab;ui.aid=h[2]&&decodeURIComponent(h[2]);
   document.body.classList.add('st-mode');setBack(tab==='map'?'#/me':null,'Topshiriqlar');
@@ -597,9 +617,9 @@ async function me(h){
   if(P)drawMe();else view().innerHTML='<div class="wrap"><div class="loading" style="margin-top:60px"><div class="spin"></div>Yuklanmoqda…</div></div>';
   if(Date.now()-lastFetch<15000&&P)return;
   try{const j=await cget(meQ());lastFetch=Date.now();
-    if(j&&j.ok){P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();qFlush();bxFlush();rqFlush()}
+    if(j&&j.ok){ui.meErr=0;P=qApply(j);keepKey(j.k);store(ST+'p:'+U.id,JSON.stringify(P));if(location.hash.startsWith('#/me'))drawMe();(hq=>qFlush().then(()=>{if(hq&&ui.stab==='home'&&location.hash.match(/^#\/?(me)?$/))drawMe()}))(qGet().length);bxFlush();rqFlush()}
     else if(j&&!j.ok){if(j.error==='program'){logout(true);modal(progMsg(),[{t:'Yopish'}])}else{toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}}   /* 'program' (api v16): signed out of THIS site only (its own ST keys) */
-  catch(e){if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
+  catch(e){ui.meErr=1;if(P&&location.hash.startsWith('#/me'))drawMe();if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':'three'}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}">${ic}<span>${l}</span></a>`).join('')}</nav>`}
 function drawMe(){
@@ -625,6 +645,7 @@ function drawMe(){
   const tl=$('#tgLink');if(tl)tl.onclick=tgLinkModal;
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{if(b.classList.contains('on'))return;sfx('tap');store(ST+'hv:'+U.id,b.dataset.hv);drawMe()});
   if(tab==='home')globeInit();
+  const tds=$('#tdSend');if(tds)tds.onclick=async()=>{tds.disabled=true;tds.textContent='Yuborilmoqda…';await qFlush();const n=qGet().length;toast(n?'Hali yuborilmadi: internetni tekshiring':'Ustozga yuborildi ✓');drawMe()};
   if(tab==='home'){tgNudge();bxAnim();const c=$('[data-count]'),k=ST+'xpseen:'+U.id,from=+store(k)||0,to=c?+c.dataset.count:0;
     if(c&&to>from&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now(),f=n=>{const q=Math.min(1,(n-t0)/1100);c.textContent=Math.round(from+(to-from)*(1-Math.pow(1-q,3)));if(q<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
     store(k,String(to))}
@@ -665,7 +686,7 @@ function homeHTML(p){
   const nx=T.find(t=>t.done&&!t.finished)||T.find(t=>!t.finished);
   const nxHref=nx?(nx.booster?'#/me/b/'+((nx.cur==null?nx.done:nx.cur)+1):'#/me/a/'+encodeURIComponent(nx.aid)):'#/me/liga';
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
-  return `
+  return `${todayHTML(p,T,nx,nxHref)}
   <section class="sth">
     <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
       <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}${(()=>{const a=actOf(p);return `<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a>`})()}</div></div>
@@ -677,13 +698,37 @@ function homeHTML(p){
     <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} km`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
     <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi kilometrni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} km qoldi`}</em>
-      ${nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
+      </div>
   </section>
   ${pf2Card(p)}${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
   ${!G3&&p.ai?`<a class="aicard" href="mashq.html#ai"><span class="aicon">${AI_SVG}</span><span class="aitx"><b>AI Writing yordamchi</b><small>Xat va esselaringizni AI tekshiradi: ball, daraja, har bir xato o‘zbekcha tushuntirish bilan</small></span><em>Ochish</em></a>
   <a class="aicard sp" href="mashq.html#speak"><span class="aicon">🎙️</span><span class="aitx"><b>AI Speaking yordamchi</b><small>Imtihondagidek gapiring: AI tinglaydi, transkript qiladi va 4 mezon bo‘yicha baholaydi</small></span><em>Ochish</em></a>`:''}
   ${homeView()==='list'?`<div class="vtogrow"><h2 class="sech">Barcha topshiriqlar</h2>${viewTog('list')}</div>`+listHTML(p,T):globeHTML(p,T)}`;
 }
+/* V2 06.12.2026: the first card on the home page. The same next assignment as the old button (nx), its real title, step and
+   due date (only when the data has one); an objective only where we know it (5A). Empty, all-done and could-not-load are different */
+const UNIT_OBJ={'5a':'Tenglik va farqni as … as va qiyosiy sifat bilan ifodalang.'};
+function unitOf(t){const l=(t.steps||[]).map(s=>s.l||'').join(' ');return /d=g3u5a\b/.test(l)?'5a':/d=g3u5b\b/.test(l)?'5b':''}
+function receiptOf(aid){const q=qGet().some(b=>b.action==='mark'&&b.aid===aid);return q?'local':'sent'}
+function todayHTML(p,T,nx,nxHref){
+  const err=ui.meErr?`<p class="td-err" role="status">⚠ Yangi ma’lumotni yuklab bo‘lmadi: oxirgi saqlangan holat ko‘rsatilyapti. <button class="lnk" onclick="lastFetch=0;route()">Qayta urinish</button></p>`:'';
+  const pend=qGet().filter(b=>b.action==='mark').length;
+  const rc=pend?`<p class="td-rc local" role="status">⏳ ${pend} ta bajarilgan bosqich qurilmada saqlandi, ustozga hali yetib bormadi. Internet qaytganda o‘zi yuboriladi. <button class="lnk" id="tdSend">Hozir yuborish</button></p>`:'';
+  const grp=esc(p.student.type==='guest'?'Mehmonlar':p.student.group);
+  if(!T.length)return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}</p><h2 id="tdH">Hozircha topshiriq yo‘q</h2>
+    <p class="muted">Ustoz yangi topshiriq e’lon qilsa, shu yerda birinchi bo‘lib chiqadi.</p>${err}<a class="btn ghost" href="#/me/dars/5a">5A qoidasini takrorlash (mashq)</a></section>`;
+  const prev=T.filter(t=>t.finished);
+  const prevHTML=prev.length?`<details class="td-prev"><summary>Oldingi darslar (${prev.length})</summary><ul>${prev.map(t=>`<li><a href="#/me/a/${encodeURIComponent(t.aid)}">${esc(t.title)}</a> <small>✓ bajarilgan · ko‘rib chiqish</small></li>`).join('')}</ul></details>`:'';
+  if(!nx)return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}</p><h2 id="tdH">Hamma topshiriqlar bajarildi ✓</h2>
+    <p class="muted">Yangi topshiriq chiqquncha bajarilganlarini ko‘rib chiqishingiz mumkin.</p>${rc}${err}${prevHTML}</section>`;
+  const u=unitOf(nx),st=nx.cur>=0?nx.steps[nx.cur]:null,obj=UNIT_OBJ[u];
+  const due=nx.due&&!isNaN(new Date(nx.due))?new Date(nx.due).toLocaleDateString('en-GB'):'';
+  return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}</p>
+    <h2 id="tdH">${esc(nx.title)}</h2>
+    <ul class="td-meta"><li>${nx.done?'Davom etmoqda':'Yangi'}</li>${st?`<li>${nx.cur+1}-bosqich / ${nx.total}: ${esc(st.t)}</li>`:''}${due?`<li>Muddat: ${due}</li>`:''}</ul>
+    ${obj?`<p class="td-obj"><b>Maqsad:</b> ${esc(obj)}</p>`:''}
+    <div class="td-act"><a class="btn red big" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span aria-hidden="true">→</span></a>${u&&window.G3L&&G3L.LESSONS[u]?`<a class="btn ghost" href="#/me/dars/${u}">Avval qoidani ko‘rish (2 daqiqa)</a>`:''}</div>
+    ${rc}${err}${prevHTML}</section>`}
 /* one assignment card (the same in the list and in the globe's panel) */
 function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" data-go="#/me/a/${esc(t.aid)}">
       ${coverHTML(t.cover,i,`<span class="tnum">${t.done}<small>/${t.total}</small></span>${t.finished?'<span class="tbadge">🏆 Tugatildi</span>':t.done?'<span class="tbadge">Davom etmoqda</span>':'<span class="tbadge">Yangi</span>'}`)}
@@ -1602,7 +1647,8 @@ function openSheet(p,t,i){
       <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} km. Xohlasangiz qayta ishlashingiz mumkin.`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} km olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
   else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info;
-    body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
+    const rcp=s.done?(receiptOf(t.aid+':'+i)==='local'?'<p class="sh-rc local" role="status">⏳ Qurilmada saqlandi · ustozga hali yetib bormadi (internet qaytganda o‘zi yuboriladi)</p>':'<p class="sh-rc ok" role="status">✓ Ustozga yuborildi</p>'):'';
+    body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>${rcp}
       <p class="muted">${s.done?'Bu bosqich bajarilgan.'+(inf?' Natija: '+esc(inf)+'.':''):ex?`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} km va sertifikat olasiz.`:grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} km olasiz.`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${t.xpEach} km olasiz.`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} km olasiz.`}</p>
       <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er?'Natijani ko‘rish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
@@ -1623,7 +1669,7 @@ async function stepMark(p,t,i,status,info0){
   const info=status==='done'?(info0||resText(examRes(t.steps[i].l))||''):'';if(info){P.info=P.info||{};P.info[aid]=info;store(ST+'p:'+U.id,JSON.stringify(P))}
   if(status==='done')drawMe();
   const body=Object.assign({action:'mark',id:U.id,t:U.t,aid,status},info?{info}:{});
-  try{const j=await cpost(body);if(!j||!j.ok)throw 0;if(status==='done')lastFetch=0}catch(e){if(status==='done')qPush(body)}
+  try{const j=await cpost(body);if(!j||!j.ok)throw 0;if(status==='done'){lastFetch=0;toast('✓ Ustozga yuborildi')}}catch(e){if(status==='done'){qPush(body);toast('⏳ Qurilmada saqlandi. Internet qaytganda ustozga yuboriladi');if(ui.stab==='home')drawMe()}}
 }
 /* marks that could not reach the server wait here and are re-sent on the next load */
 const qKey=()=>ST+'q:'+U.id;
@@ -1946,6 +1992,23 @@ function tLeague(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go('#/teacher/s/'+encodeURIComponent(b.dataset.s)));
 }
 function stepRow(i,s){return `<div class="steprow" data-k="${i}"><span class="stn">${i+1}</span><input class="stT" placeholder="Bosqich nomi, masalan: Test ${i+1}" value="${esc(s.t||'')}" aria-label="Bosqich ${i+1} nomi"><input class="stL" placeholder="Havola (ixtiyoriy)" value="${esc(s.l||'')}" inputmode="url" aria-label="Bosqich ${i+1} havolasi"><button class="btn ghost stX" aria-label="Bosqichni o‘chirish">✕</button></div>`}
+/* V2 06.12.2026 (G2-04): one snapshot per published map and group: topshirdi / qayta mashq kerak / boshlagan / topshirmadi.
+   Only data the panel already has (progress + the saved result text, e.g. "7/10 to‘g‘ri"). "Qayta mashq kerak" = some step's saved
+   result under 60%; a step without a result text is not judged. Names link to the student's existing page; nothing new is tracked */
+const REVIEW_BELOW=0.6;
+function snapOf(a,x){const pr=TD.progress[x.s.id]||{},inf=(TD.info||{})[x.s.id]||{};
+  const low=a.steps.map((s,i)=>{const m=/(\d+)\s*\/\s*(\d+)/.exec(inf[a.aid+':'+i]||'');return pr[a.aid+':'+i]==='done'&&m&&+m[2]>0&&+m[1]/+m[2]<REVIEW_BELOW?(i+1)+'-bosqich '+m[1]+'/'+m[2]:null}).filter(Boolean);
+  const fin=a.steps.every((_,i)=>pr[a.aid+':'+i]==='done'),st=a.steps.some((_,i)=>pr[a.aid+':'+i]);
+  return{st:low.length?'rev':fin?'fin':st?'part':'none',low}}
+function snapHTML(a,rows){
+  const gs=tGroups().filter(g=>rows.some(x=>x.s.type!=='guest'&&x.s.group===g&&forGroup(a,g)));
+  if(!gs.length)return '<p class="snap-none muted">Bu topshiriq ko‘rinadigan o‘quvchi yo‘q.</p>';
+  const L=[['rev','⚠ Qayta mashq kerak'],['part','◐ Boshlagan, tugatmagan'],['none','○ Topshirmadi'],['fin','✓ Topshirdi']];
+  return gs.map(g=>{const who=rows.filter(x=>x.s.type!=='guest'&&x.s.group===g).map(x=>({x,...snapOf(a,x)}));
+    const by=k=>who.filter(w=>w.st===k);
+    return `<details class="snap"><summary><b>${esc(g)}</b> ${L.map(([k,l])=>`<span class="snp ${k}">${l}: <b>${by(k).length}</b></span>`).join('')}</summary>
+      ${L.map(([k,l])=>by(k).length?`<div class="snap-g"><small>${l}</small><ul>${by(k).map(w=>`<li><a href="#/teacher/s/${encodeURIComponent(w.x.s.id)}">${esc(w.x.s.name)}</a>${w.low.length?` <small>${esc(w.low.join(', '))}</small>`:''}</li>`).join('')}</ul></div>`:'').join('')}
+      <p class="muted snap-n">Qayta mashq kerak: biror bosqich natijasi 60% dan past. Natijasi yozilmagan bosqich baholanmaydi. Boshlagan: kamida bitta bosqichni ochgan yoki bajargan.</p></details>`}).join('')}
 function tAssign(){
   const rows=tRows();
   const cnt=a=>{const who=rows.filter(x=>forGroup(a,x.s.group));const pr=id=>TD.progress[id]||{};
@@ -1989,7 +2052,7 @@ function tAssign(){
     ${TD.assignments.slice().reverse().map(a=>{const c=cnt(a);return `<div class="card asg ${a.hidden?'hid':''}">
     <div class="aic">${a.hidden?'🙈':'🗺️'}</div>
     <div class="atx"><div class="at">${esc(a.title)}</div><div class="as">${a.steps.length} bosqich, har biri ${a.xp} km, ${esc(a.groups==='ALL'?'hammaga':a.groups)}${a.note?', '+esc(a.note):''}</div>
-      <div><span class="tag ok">${c.fin}/${c.tot} tugatdi</span> <span class="tag">${c.st} boshladi</span></div></div>
+      <div><span class="tag ok">${c.fin}/${c.tot} tugatdi</span> <span class="tag">${c.st} boshladi</span></div>${a.hidden?'':snapHTML(a,rows)}</div>
     <div class="abtns"><button class="btn ghost" data-hide="${a.aid}" data-h="${a.hidden?0:1}">${a.hidden?'Ko‘rsatish':'Yashirish'}</button><button class="btn ghost" data-del="${a.aid}" aria-label="O‘chirish">🗑</button></div>
   </div>`}).join('')}</div>`;
   /* 06.12.2026 (from Multi-Level's "Topshiriqlar in 3 parts", e7f325c): General English 3 has no ready materials, so two parts:
