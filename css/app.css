@@ -2029,3 +2029,153 @@ body.dark .pf2{background:linear-gradient(165deg,var(--rk4,#C2410C40) 0%,var(--c
 .glb-stage .glbp{color:var(--ink);padding:16px;border-radius:16px;background:var(--card)}
 .glb-stage .glbp-h h2{color:var(--head)}
 @media(max-width:620px){.glb-layout{grid-template-columns:1fr}.glbchips{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.glbc{height:clamp(300px,85vw,420px)}}
+
+/* 06.12.2026: General English 3 gets the Multi-Level race (his "Full Multi-Level km rules"): copied from Multi-Level css/app.css */
+.dxato{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px;margin:0 0 14px;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
+.dxato:hover{transform:translateY(-1px);border-color:var(--red)}.dxato:focus-visible{outline:3px solid var(--head);outline-offset:2px}
+.dx-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--red);color:#fff;flex:none}
+.dx-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dx-t{min-width:0}.dx-t b{display:block;font:800 17px/1.25 Onest,sans-serif;color:var(--head)}.dx-t small{display:block;color:var(--mute);font-weight:600;font-size:13.5px;margin-top:2px;line-height:1.4}
+.dx-go{display:inline-flex;align-items:center;gap:8px;font:800 14.5px Onest,sans-serif;color:var(--red);white-space:nowrap}.dx-go i{font-style:normal;font-size:18px;transition:transform .2s}.dxato:hover .dx-go i{transform:translateX(3px)}
+@media(max-width:520px){.dxato{padding:12px 14px;gap:12px}.dx-ic{width:42px;height:42px}.dx-go span{display:none}}
+/* ===== Reyting (Multi-Level, 30.11.2026): the race. "Hafta poygasi" on a red running track, "Umumiy marafon" on a blue one,
+   the "Siz" card on a race number (bib), last week's winners with medal ribbons, the list with small bibs; XP is shown as km ===== */
+.lgseg button{min-width:112px}
+.lgrc{--t1:#DD5A36;--t2:#B83A1E;--tl:rgba(255,255,255,.62);--halo:rgba(20,27,45,.55);position:relative;isolation:isolate;overflow:hidden;margin:0 0 14px;
+  border-radius:24px;color:#fff;background:linear-gradient(180deg,var(--t1),var(--t2));box-shadow:0 18px 38px -24px rgba(122,34,12,.75)}
+.lgrc.all{--t1:#3D6FE0;--t2:#2448A8;--halo:rgba(227,16,31,.8);box-shadow:0 18px 38px -24px rgba(20,48,120,.75)}
+.lgrc:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,rgba(255,255,255,0) 2px 7px)}
+.lgrc-h{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding:16px 18px 10px}
+.lgrc-t{min-width:0}
+.lgrc-t b{display:block;font:900 21px/1.15 Onest,sans-serif;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(0,0,0,.12)}
+.lgrc-t small{display:block;margin-top:4px;font-size:13px;font-weight:700;color:rgba(255,255,255,.92)}
+.lgrc .lgseg{background:rgba(0,0,0,.2);border-color:rgba(255,255,255,.25)}
+.lgrc .lgseg button{color:rgba(255,255,255,.9)}
+.lgrc .lgseg button.on,body.dark .lgrc .lgseg button.on{background:#fff;color:var(--t2);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lgrc-new{margin:0 18px 12px;font-size:14.5px;font-weight:800;line-height:1.45;color:#fff}
+/* the track: a = the start box (the place, painted), rs = the runner, b = a + rs + 30 (the room after the runner at the finish) */
+.lgtr{--a:58px;--rs:36px;--b:124px;--lh:54px;--pt:0px;position:relative;padding:var(--pt) 0 12px}
+.lgtr.cp{--pt:26px}
+.lgtr:before{content:"";position:absolute;top:var(--pt);bottom:12px;left:calc(var(--a) - 7px);width:3px;background:#fff;opacity:.92;z-index:1}
+.lgtr:after{content:"";position:absolute;top:var(--pt);bottom:12px;right:12px;width:14px;z-index:1;background:repeating-conic-gradient(#fff 0 25%,#1B2233 0 50%) 0 0/7px 7px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
+.lgln{position:relative;height:var(--lh);border-top:1.5px solid var(--tl)}
+.lgln:last-child{border-bottom:1.5px solid var(--tl)}
+.lgln.me{background:rgba(255,255,255,.16)}
+.lgln.lggap{height:24px}
+.lgln-n{position:absolute;left:0;top:0;bottom:0;width:calc(var(--a) - 10px);display:grid;place-items:center;font:900 22px/1 Onest,sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.lgln.lggap .lgln-n{font-size:17px;opacity:.85}
+.lgln.m1{--ring:#FFD45E}.lgln.m2{--ring:#E9EDF4}.lgln.m3{--ring:#F4A877}
+.lgrn{position:absolute;top:50%;z-index:2;left:calc(var(--a) + var(--x)*(100% - var(--b)));transform:translateY(-50%);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+.lgrn .avf{--s:var(--rs);box-shadow:0 0 0 2.5px var(--ring,#fff),0 6px 14px -4px rgba(0,0,0,.5)}
+.lgrn .avf:after{display:none}
+.lgrn .avf.f-qalqon{animation:none}   /* the runner's ring stays (its medal colour) */
+.lgln.me .lgrn .avf{box-shadow:0 0 0 3px var(--ring,#fff),0 0 0 6.5px var(--halo),0 8px 16px -4px rgba(0,0,0,.5)}
+.lgtrl{position:absolute;top:50%;height:12px;margin-top:-6px;left:calc(var(--a) - 5px);z-index:1;border-radius:99px;width:calc(var(--x)*(100% - var(--b)) + var(--rs)/2 + 5px);
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42));transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.lgln.me .lgtrl{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.72))}
+/* the name and km beside the runner, on the side with room; shown when the runner has arrived (.in) */
+.lgtg{position:absolute;top:50%;z-index:3;display:flex;flex-direction:column;gap:1px;line-height:1.15;opacity:0;transition:opacity .35s ease,left 1.2s cubic-bezier(.2,.8,.2,1)}
+.lgln.in .lgtg{opacity:1}
+.lgtg b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.lgtg i{font-style:normal;font-size:12px;font-weight:800;color:rgba(255,255,255,.92);white-space:nowrap}
+.lgtg em{font-style:normal;display:inline-block;padding:1px 9px;border-radius:99px;background:#fff;color:var(--t2);font-size:11.5px;font-weight:900;text-shadow:none}
+.lgtg.r{left:calc(var(--a) + var(--x)*(100% - var(--b)) + var(--rs) + 8px);transform:translateY(-50%);max-width:calc((100% - var(--b))*(1 - var(--x)) - 4px)}
+.lgtg.l{left:calc(var(--a) + var(--x)*(100% - var(--b)) - 8px);transform:translate(-100%,-50%);align-items:flex-end;text-align:right;max-width:calc(var(--x)*(100% - var(--b)) - 12px)}
+@keyframes lgBob{from{transform:translateY(-50%)}to{transform:translateY(calc(-50% - 3px))}}
+.lgln.run .lgrn{animation:lgBob .16s ease-in-out 8 alternate}
+.lgtr.nt .lgrn,.lgtr.nt .lgtrl,.lgtr.nt .lgtg{transition:none}
+/* the marathon's level lines (all time) and their key */
+.lgcp{position:absolute;top:var(--pt);bottom:12px;left:calc(var(--a) + var(--x)*(100% - var(--b)) + var(--rs)/2);width:0;border-left:1.5px dashed rgba(255,255,255,.6);z-index:1;pointer-events:none}
+.lgcp i{position:absolute;top:-21px;left:0;transform:translateX(-50%);font-size:11px;padding:1px 7px;white-space:nowrap}
+.lgcp-k{margin:0 18px 14px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.95);line-height:1.9}
+.lgcp-k span{white-space:nowrap;margin-right:10px}.lgcp-k .lvp{margin-right:3px}
+.lgme{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:16px 18px;margin:0 0 14px;border:1.5px solid color-mix(in srgb,var(--red) 32%,var(--line));background:linear-gradient(120deg,var(--card) 55%,var(--red-l))}
+/* the student's place on a race number (bib): a white plate with red bands at the top and bottom, a pin in each corner and a slight
+   tilt, as if pinned on a shirt; the place in navy; the same in dark mode */
+.lgme-pl{position:relative;width:80px;height:76px;border-radius:9px;color:#141B2D;transform:rotate(-3deg);
+  background:linear-gradient(180deg,#E3101F 0 5px,#fff 5px calc(100% - 5px),#E3101F calc(100% - 5px));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 0 1px rgba(20,27,45,.12),0 8px 18px -10px rgba(20,27,45,.6)}
+.lgme-pl:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle at 8px 10px,#B8C0CE 0 2.1px,transparent 2.6px),radial-gradient(circle at calc(100% - 8px) 10px,#B8C0CE 0 2.1px,transparent 2.6px),
+    radial-gradient(circle at 8px calc(100% - 10px),#B8C0CE 0 2.1px,transparent 2.6px),radial-gradient(circle at calc(100% - 8px) calc(100% - 10px),#B8C0CE 0 2.1px,transparent 2.6px)}
+.lgme-pl b{font-size:30px;font-weight:900;letter-spacing:-.02em}.lgme-pl small{font-size:11px;font-weight:800;color:#5A6378;margin-top:4px}
+.lgme-tx{min-width:0}
+.lgme-k{display:block;font-size:13px;font-weight:700;color:var(--mute)}.lgme-k b{color:var(--head)}.lgme-k span,.lgme-k b{white-space:nowrap}
+.lgme p{margin:4px 0 0;font-size:15.5px;font-weight:700;color:var(--head);line-height:1.4}.lgme p b{color:var(--red);white-space:nowrap}
+.lgme-bar{height:10px;margin-top:9px;border-radius:99px;background:var(--track);overflow:hidden}
+.lgme-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#E3101F,#FF7A4D)}
+.lgme-go{white-space:nowrap}
+.lglast{padding:14px 16px;margin:0 0 14px}
+.lglast-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:12px}
+.lglast-h b{font-size:15.5px;color:var(--head)}.lglast-h small{color:var(--mute);font-weight:700;font-size:12.5px;white-space:nowrap}
+.lglast-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lgl{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;padding:12px 6px 10px;border-radius:16px;background:var(--paper);border:1px solid var(--line)}
+.lgl .avf:after{display:none}
+.lgl b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--head)}
+.lgl b em,.lgw b em{font-style:normal;display:inline-block;margin-left:5px;padding:1px 8px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;vertical-align:2px}
+.lgl>span:last-child{font-size:12.5px;font-weight:800;color:var(--green)}
+.lgl.me{border-color:var(--red);background:var(--red-l)}
+.lgl-md{position:absolute;top:8px;left:8px;z-index:1;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 Onest,sans-serif;box-shadow:0 2px 5px rgba(20,27,45,.22)}
+/* the medal's ribbon: from the card's top edge down behind the medal */
+.lgl-rb{position:absolute;top:-1px;left:12px;width:14px;height:18px;border-radius:0 0 2px 2px}
+.lgl-rb.m1{background:linear-gradient(90deg,#E3101F 0 32%,#FFD45E 32% 68%,#E3101F 68%)}
+.lgl-rb.m2{background:linear-gradient(90deg,#2457D6 0 32%,#E9EDF4 32% 68%,#2457D6 68%)}
+.lgl-rb.m3{background:linear-gradient(90deg,#13803D 0 32%,#F4A877 32% 68%,#13803D 68%)}
+.lglast-me{margin:12px 0 0;padding:10px 12px;border-radius:12px;text-align:center;font-size:14px;font-weight:800;color:var(--head);background:#FFF3D1;background:color-mix(in srgb,#FFD45E 26%,var(--card))}
+.lgmv{display:block;margin-top:8px;font-size:12.5px;font-weight:800}.lgmv.up{color:var(--green)}.lgmv.dn{color:#C2410C}
+/* medals: the winners' cards and the list's race numbers (1-3) */
+.lgl-md.m1,.lg2 .lgn.m1{background:linear-gradient(180deg,#FFDB80,#E39B00);color:#fff}
+.lgl-md.m2,.lg2 .lgn.m2{background:linear-gradient(180deg,#F1F4F9,#9AA5B8);color:#26304A}
+.lgl-md.m3,.lg2 .lgn.m3{background:linear-gradient(180deg,#FFB582,#C4602A);color:#fff}
+.lg2-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+.lg2-h b{font-size:15.5px;color:var(--head)}.lg2-h small{color:var(--mute);font-weight:700;font-size:12.5px;white-space:nowrap}
+.lg2 .lgr{grid-template-columns:34px auto 1fr auto;gap:12px;padding:10px 16px}
+.lg2 .lgr .avf:after{display:none}
+/* each place on a small race number: white, red bands at the top and bottom, a pin at each side; gold / silver / bronze for 1-3 */
+.lg2 .lgn{min-width:34px;height:28px;padding:0 4px;border-radius:7px;display:grid;place-items:center;font:900 14px/1 Onest,sans-serif;color:#141B2D;
+  background:radial-gradient(circle at 4.5px 50%,#B8C0CE 0 1.4px,transparent 1.9px),radial-gradient(circle at calc(100% - 4.5px) 50%,#B8C0CE 0 1.4px,transparent 1.9px),#fff;
+  border:1px solid #D5DBE6;box-shadow:inset 0 3px 0 #E3101F,inset 0 -3px 0 #E3101F}
+.lg2 .lgn.m1,.lg2 .lgn.m2,.lg2 .lgn.m3{border-color:transparent;box-shadow:inset 0 3px 0 rgba(0,0,0,.16),inset 0 -3px 0 rgba(0,0,0,.16)}
+.lg2 .lgr.me{background:var(--red-l);box-shadow:inset 4px 0 0 var(--red)}
+.lgw{min-width:0;display:flex;flex-direction:column;gap:2px}
+.lgw b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgw small{font-size:12.5px;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg2 .lgt{white-space:nowrap}
+.lvp{font-style:normal;display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:800;line-height:1.5;background:#EEF1F6;color:#5A6378}
+/* a colour per rank (Profil 2.0: Multi-Level's 14; an old rank keeps its old colour at its new number; .lvp is Multi-Level only) */
+.lvp.l1{background:#EDF0F5;color:#475569}.lvp.l2{background:#E8EEFC;color:#2457D6}.lvp.l3{background:#DDF7F2;color:#0F766E}.lvp.l4{background:#E6F6EC;color:#13803D}
+.lvp.l5{background:#FDECEE;color:#B30C18}.lvp.l6{background:#FFEEDD;color:#C2410C}.lvp.l7{background:#E0F2FE;color:#0369A1}.lvp.l8{background:#F1EAFE;color:#6D28D9}
+.lvp.l9{background:#FFF3D1;color:#A16207}.lvp.l10{background:#E5E9F0;color:#334155}.lvp.l11{background:#FBE8FF;color:#A21CAF}.lvp.l12{background:#E0E7FF;color:#3730A3}
+.lvp.l13{background:#EDE9FE;color:#5B21B6}
+body.dark .lvp{background:#232C42;color:#C3CAD8}body.dark .lvp.l1{color:#CBD5E1}body.dark .lvp.l2{color:#9DB8FF}body.dark .lvp.l3{color:#5EEAD4}body.dark .lvp.l4{color:#6EE7A0}
+body.dark .lvp.l5{color:#FCA5A5}body.dark .lvp.l6{color:#FDBA74}body.dark .lvp.l7{color:#7DD3FC}body.dark .lvp.l8{color:#C4B5FD}body.dark .lvp.l9{color:#FCD34D}body.dark .lvp.l10{color:#CBD5E1}
+body.dark .lvp.l11{color:#F0ABFC}body.dark .lvp.l12{color:#A5B4FC}body.dark .lvp.l13{color:#DDD6FE}
+.lgs{margin-left:2px;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.lg2 .lgr{animation:lgIn .4s both;animation-delay:calc(var(--i)*22ms)}}
+@keyframes lgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.lgrn,.lgtrl,.lgtg{transition:none}.lgln.run .lgrn{animation:none}}
+/* the home's "Bu hafta" card: this week's race place; opens the Reyting */
+.dw-r{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:11px 14px;border-radius:14px;text-decoration:none;
+  color:#fff;font-size:14px;font-weight:700;line-height:1.35;background:linear-gradient(100deg,#DD5A36,#B83A1E);box-shadow:0 8px 18px -12px rgba(122,34,12,.8)}
+.dw-r b{font-weight:900}.dw-r i{font-style:normal;font-weight:900;transition:transform .2s}.dw-r:hover i{transform:translateX(3px)}
+.dw-r:focus-visible{outline:3px solid var(--head);outline-offset:2px}
+body.dark .lgrc{--t1:#C94F2F;--t2:#A0331A;box-shadow:0 0 0 1px #2A3349,0 18px 38px -24px rgba(0,0,0,.9)}
+body.dark .lgrc.all{--t1:#3863CC;--t2:#203F96}
+body.dark .lgme-pl{box-shadow:0 8px 18px -10px rgba(0,0,0,.8)}
+body.dark .lg2 .lgn{border-color:#fff}body.dark .lg2 .lgn.m1,body.dark .lg2 .lgn.m2,body.dark .lg2 .lgn.m3{border-color:transparent}
+body.dark .lgmv.dn{color:#FDBA74}
+body.dark .dw-r{background:linear-gradient(100deg,#C94F2F,#A0331A)}
+@media (max-width:600px){.lgrc .lgseg{width:100%}.lgseg button{flex:1;min-width:0}
+  .lgrc{border-radius:20px}.lgrc-h{padding:14px 14px 8px}.lgrc-t b{font-size:19px}.lgrc-t small{font-size:12.5px}.lgrc-new{margin:0 14px 10px;font-size:14px}
+  .lgtr{--a:44px;--rs:30px;--b:98px;--lh:46px}.lgtr.cp{--pt:24px}.lgtr:after{right:8px;width:12px;background-size:6px 6px}.lgln-n{font-size:18px}
+  .lgtg b{font-size:12.5px}.lgtg i{font-size:11.5px}.lgcp-k{margin:0 14px 12px;font-size:12px}
+  .lgme{grid-template-columns:auto 1fr;gap:12px;padding:14px}.lgme-go{grid-column:1/-1;width:100%}.lgme-pl{width:72px;height:68px}.lgme-pl b{font-size:25px}.lgme p{font-size:14.5px}
+  .lglast{padding:12px}.lglast-g{gap:6px}.lgl{padding:12px 4px 9px}.lgl b{font-size:12.5px}
+  .lg2 .lgr{gap:10px;padding:10px 12px}.lg2-h{padding:10px 12px 8px}}
+/* 04.12.2026: the Reyting rules bar + the brief rules pop-up (blurred background) */
+.lgrb{width:100%;text-align:left;font:inherit;cursor:pointer;margin:0 0 14px}.lgrb .dx-ic{background:#2F6BFF;font-size:24px}.lgrb:hover{border-color:#2F6BFF}
+.modal-bg.mblur{background:rgba(20,27,45,.38);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+.mrules .modal{max-width:460px}.rp-h{margin:0 0 14px;font:800 20px/1.25 Onest,sans-serif;color:var(--head)}
+.rp-l{list-style:none;margin:0;padding:0;display:grid;gap:11px}.rp-l li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
+.rp-l li span{font-size:19px;line-height:1.35}.rp-l li p{margin:0;font-size:15px;line-height:1.45}.rp-n{margin:14px 0 0;font-size:13.5px}

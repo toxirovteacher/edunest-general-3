@@ -593,12 +593,19 @@ async function me(h){
 }
 function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':'three'}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}">${ic}<span>${l}</span></a>`).join('')}</nav>`}
 function drawMe(){
-  const tab=ui.stab;
+  const tab=ui.stab;rulesSync(P);
   if(tab==='map'){const t=tracks(P).find(x=>x.aid===ui.aid);if(!t){go('#/me',true);return}view().innerHTML=mapHTML(P,t)+stNav(tab);bindMap(P,t);
     const pd=ui.pendingDone;if(pd&&pd.aid===t.aid){ui.pendingDone=null;const st=t.steps[pd.i];
       if(st&&!st.done&&!t.booster&&pd.i===t.cur){const pf=stepProof(st.l);if(!pf.ok)toast(pf.msg);else stepMark(P,t,pd.i,'done',pf.info)}
       else if(st&&st.done&&isExam(st.l)){const inf=resText(examRes(st.l));if(inf&&inf!==st.info){P.info=P.info||{};P.info[t.aid+':'+pd.i]=inf;store(ST+'p:'+U.id,JSON.stringify(P));cpost({action:'mark',id:U.id,t:U.t,aid:t.aid+':'+pd.i,status:'done',info:inf}).catch(()=>{})}}}return}
-  view().innerHTML=`<div class="wrap st anim${tab==='profil'?' stprof':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* 06.12.2026, Multi-Level's race: back on the Reyting, the runners start again */
+  const html=`<div class="wrap st anim${tab==='profil'?' stprof':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  const same=tab==='liga'&&ui.lgHtml===html&&!!$('.lgrc');   /* fresh data with the same numbers keeps the page (the race does not restart) */
+  if(!same)view().innerHTML=html;ui.lgHtml=tab==='liga'?html:null;
+  if(tab==='liga'&&!same)lgRun();
+  if(tab==='liga')bindLg();
+  const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop(P)};   /* Reyting: the rules bar */
+  if(tab==='liga'&&ui.toRules&&lrb){ui.toRules=0;setTimeout(()=>rulesPop(P),300)}
   if(tab==='profil')bindProf();
   const pk=$('#pf2Ok'),pg=$('#pf2Go');if(pk||pg){const seen=()=>store(ST+'pf2:'+U.id,'1');   /* Profil 2.0 update card: once per student and phone */
     if(pk)pk.onclick=()=>{sfx('tap');seen();const c=pk.closest('.pf2new');if(c)c.remove()};if(pg)pg.addEventListener('click',seen)}
@@ -637,7 +644,7 @@ const RKX=[['oddiy','Oddiy ramka',''],['kumush','Kumush halqa','chick'],['moviy'
 const RKI=Object.create(null);RKX.forEach((r,i)=>{RKI[r[0]]=i});   /* frame key -> its rank */
 const RKPIC={};RKX.forEach((r,i)=>{if(r[2])RKPIC[r[2]]=RK14[i][0]});   /* rank picture -> the km that opens it */
 const FREE_NEW=['dog','rabbit','monkey','raccoon','otter','frog','hedgehog'];   /* the 7 new pictures open for everyone */
-const XU='XP';   /* the unit General English 3 shows (Multi-Level: km); used by the Profil 2.0 code */
+const XU='km';   /* 06.12.2026: his "Full Multi-Level km rules" */   /* the unit General English 3 shows (Multi-Level: km); used by the Profil 2.0 code */
 const G3P=false;   /* 06.12.2026: Profil 2.0 is on in General English 3 */
 function stLevel(x){let i=0;while(i<LVS.length-1&&x>=LVS[i+1][0])i++;const c=LVS[i],n=LVS[i+1];
   return{ic:c[1],n:c[2],next:n&&n[2],need:n?n[0]-x:0,pct:n?Math.round((x-c[0])/(n[0]-c[0])*100):100}}
@@ -654,11 +661,11 @@ function homeHTML(p){
       <div class="sth-ring" title="Umumiy progress">${bxRing(dn,all||1,'#fff')}<div><b>${pc}%</b><small>bajarildi</small></div></div></div>
     <div class="sth-stats">
       <a href="#/me/liga"><b>${rk?rk.me.r:'–'}<i>-o‘rin</i></b><span>${s.type==='guest'?'Mehmonlar':esc(s.group)}${rk?' · '+rk.n+' kishi':''}</span></a>
-      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>XP jami</span></div>
+      <div><b data-count="${p.xp.T}">${p.xp.T}</b><span>km jami</span></div>
       <div><b>${dn}<i>/${all}</i></b><span>bosqich</span></div></div>
-    <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} XP`:'Eng yuqori daraja!'}</small></div>
+    <div class="sth-lv"><div><span class="sth-lvb">${lv.ic} ${lv.n}</span><small>${lv.next?`Keyingi daraja “${lv.next}” — yana ${lv.need} km`:'Eng yuqori daraja!'}</small></div>
       <div class="lvbar"><b style="width:${lv.pct}%"></b></div></div>
-    <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi XP’ni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} XP qoldi`}</em>
+    <div class="sth-cta"><em>${!rk?'':rk.me.r===1?(p.xp.T?'🏆 Siz guruhda birinchisiz!':'⚡ Birinchi kilometrni hozir oling'):`🎯 Keyingi o‘ringa ${rk.gap} km qoldi`}</em>
       ${nx?`<a class="btn big sth-go" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span>→</span><small>${esc(nx.title)}</small></a>`:''}</div>
   </section>
   ${pf2Card(p)}${s.type!=='guest'&&p.tgBot&&!s.tg?`<button class="tglink" id="tgLink">${TGI}<span><b>Telegram’ni ulang</b><small>Keyingi safar parolsiz, bir bosishda kirasiz</small></span><em>Ulash</em></button>`:''}
@@ -992,19 +999,23 @@ function globeInit(){
 function podium(rows){
   const top=rows.filter(r=>r.r<=3&&r.t>0).slice(0,3);if(!top.length)return '';
   const order=[top[1],top[0],top[2]].filter(Boolean);
-  return `<div class="pod">${order.map(r=>`<div class="pd p${Math.min(r.r,3)} ${r.me?'me':''}">${avHTML(r.a,r.n,frOf(r.f,r.t),'pdm',r.ph)}<b>${esc(r.n)}</b><span>${r.t} XP</span><i>${r.r}</i></div>`).join('')}</div>`;
+  return `<div class="pod">${order.map(r=>`<div class="pd p${Math.min(r.r,3)} ${r.me?'me':''}">${avHTML(r.a,r.n,frOf(r.f,r.t),'pdm',r.ph)}<b>${esc(r.n)}</b><span>${r.t} km</span><i>${r.r}</i></div>`).join('')}</div>`;
 }
 function ligaHTML(p){
+  return liga2HTML(p);   /* 06.12.2026: General English 3 gets Multi-Level's race (his "Full Multi-Level km rules") */
   const rows=p.board||[];
   return `<h1 class="pgh">Reyting</h1>
-  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. XP ${G3?'topshiriqlar':'Booster testlari va topshiriqlar'} uchun beriladi.</p>
+  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'km faqat to‘g‘ri javoblar uchun beriladi.':'km '+(G3?'topshiriqlar':'Booster testlari va topshiriqlar')+' uchun beriladi.'}</p>
   ${podium(rows)}
-  <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'xs',r.ph)}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> XP</small></span></div>`).join('')||'<div class="empty">Hali hech kim XP olmagan.</div>'}</div>
-  <div class="card xprule"><b>XP qanday olinadi</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} XP va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} XP.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan XP.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} XP — har biri faqat bir marta.</p></div>`;
+  <div class="card lglist">${rows.map(r=>`<div class="lgr ${r.me?'me':''}"><span class="lgn">${r.r}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'xs',r.ph)}<b>${esc(r.n)}${r.me?' <small>(siz)</small>':''}</b><span></span><span class="lgt">${r.t}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim km olmagan.</div>'}</div>
+  ${fairOn(p)?xpRulesHTML(p):xpOldHTML(p)}`;
 }
-
-/* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
-/* 06.12.2026: helpers the Profil 2.0 code uses (copied from Multi-Level): today in Tashkent, this week's race rows */
+function xpOldHTML(p){return `<div class="card xprule"><b>${G3?'km qanday olinadi':'Kilometrlar qanday yig‘iladi'}</b><p class="${G3?'hide':''}">Booster testini A–E bilan tugatsangiz: ${(p.rules&&p.rules.base)||10} ${XU} va har bir to‘g‘ri javob uchun yana ${(p.rules&&p.rules.perOk)||2} ${XU}.</p><p>Ustoz topshirig‘ining har bir bosqichini “Bajardim” desangiz: o‘sha topshiriq uchun belgilangan ${XU}.</p><p>Platformaga ketma-ket kirgan kunlar uchun sovg‘a: ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} ${XU} — har biri faqat bir marta.</p></div>`}
+/* ================= REYTING (Multi-Level, 30.11.2026): the race =================
+   "Hafta poygasi" (this week, a red running track) and "Umumiy marafon" (all time, a blue one), the "Siz" card on a race number,
+   last week's winners and everyone in a list. api v8 adds to each board row w = XP this week, l = XP last week, s = days in a row,
+   and profile.wk = this week's Monday (Tashkent). An older answer has none of them: then the page shows "Umumiy" only.
+   Every number here comes from the server's board; the page shows XP as kilometres (1 XP = 1 km). */
 const tashDay=()=>new Date(Date.now()+5*36e5).toISOString().slice(0,10);   /* today in Tashkent (UTC+5) by this device's clock */
 function lgWeek(p){const rows=p.board||[];if(!p.wk||!rows.length||!rows.every(r=>typeof r.w==='number'&&typeof r.l==='number'))return null;
   const m=dnum(p.wk),t=dnum(tashDay());if(!(m>0)||t>m+6)return null;   /* saved data from a week that has ended: wait for fresh data */
@@ -1013,8 +1024,130 @@ function lgWeek(p){const rows=p.board||[];if(!p.wk||!rows.length||!rows.every(r=
 function lgRank(rows,k){const R=rows.map(r=>Object.assign({},r,{v:+r[k]||0})).sort((a,b)=>b.v-a.v||String(a.n).localeCompare(String(b.n)));
   R.forEach((r,i)=>{r.p=k==='w'&&!r.v?0:i&&R[i-1].v===r.v?R[i-1].p:i+1});return R}
 const dmD=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
+/* the time left in this week's race: days; on its last day (Sunday) hours, as the week ends on Monday 00:00 in Tashkent */
+function lgLeft(w){if(w.left>1)return 'marraga '+w.left+' kun';const ms=(w.m+7)*864e5-5*36e5-Date.now();
+  return ms<36e5?'marragacha 1 soatdan kam':'marragacha '+Math.ceil(ms/36e5)+' soat'}
+/* who runs on the track: the first five (more when that reaches the student: up to the one just behind them); a student further
+   down sees the first three, "⋮" (null) and their own lane between the runner just ahead and the one just behind. This week only
+   those with km run; a student with 0 km this week waits at the start line in the last lane */
+function lgLanes(R,wk){const me=R.find(r=>r.me),C=wk?R.filter(r=>r.v>0):R.slice(),i=me?C.indexOf(me):-1;
+  if(i>=0&&i<=5)return C.slice(0,Math.max(5,i+2));
+  if(i>5)return [...C.slice(0,3),null,...C.slice(i-1,i+2)];
+  const L=C.slice(0,5);if(me){if(C.length>5)L.push(null);L.push(me)}return L}
+/* the marathon's level lines (all time): a level's km on the same scale as the runners, only where it fits between start and finish */
+function lgMarks(mx){const M=[];let last=-1;LVS.forEach((l,i)=>{const x=l[0]/mx;if(i&&x>=.08&&x<=.9&&x-last>=.2){M.push([i,x]);last=x}});return M}
+/* the race (his "make something unique", 30.11.2026): each runner (the avatar) is as far from the start line as their km, the leader
+   at the finish. The lanes keep --x:0 here (the same data = the same HTML); lgRun() moves them to data-x */
+function lgTrack(R,k,w,tabs){const wk=k==='w',L=lgLanes(R,wk),mx=Math.max(1,...R.map(r=>r.v)),any=R.some(r=>r.v>0),M=wk||!any?[]:lgMarks(mx);
+  const lane=r=>{if(!r)return '<div class="lgln lggap" aria-hidden="true"><span class="lgln-n">⋮</span></div>';const x=Math.min(1,r.v/mx);
+    return `<div class="lgln${r.me?' me':''}${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}" role="listitem" style="--x:0" data-x="${x.toFixed(4)}" data-key="${k}:${esc(r.n)}" data-lgi="${R.indexOf(r)}" tabindex="0" aria-label="${esc(r.n)}: ${r.v} km">
+      <span class="lgln-n">${r.p||'–'}</span><span class="lgtrl" aria-hidden="true"></span><span class="lgrn">${avHTML(r.a,r.n,frOf(r.f,r.t),'xs',r.ph)}</span>
+      <span class="lgtg ${x>.5?'l':'r'}"><b>${r.me?'<em>Siz</em>':esc(r.n)}</b><i>${wk&&r.v?'+':''}${r.v} km</i></span></div>`};
+  return `<section class="lgrc ${wk?'week':'all'}" aria-label="${wk?'Hafta poygasi':'Umumiy marafon'}">
+    <div class="lgrc-h"><div class="lgrc-t"><b>${wk?'Hafta poygasi':'Umumiy marafon'}</b><small>${wk?`${dmD(w.m)} – ${dmD(w.m+6)} · ${lgLeft(w)}`:'Boshidan beri bosib o‘tilgan masofa'}</small></div>${tabs}</div>
+    ${wk&&!any?'<p class="lgrc-new">🏁 Yangi hafta — yangi poyga! Hamma start chizig‘ida: birinchi kilometr sizniki bo‘lsin.</p>':''}
+    <div class="lgtr${M.length?' cp':''}" role="list">${M.map(([i,x])=>`<span class="lgcp" style="--x:${x.toFixed(4)}" aria-hidden="true"><i class="lvp l${i}">${LVS[i][0]}</i></span>`).join('')}${L.map(lane).join('')}</div>
+    ${M.length?`<p class="lgcp-k">Chiziqlar — darajalar: ${M.map(([i])=>`<span><i class="lvp l${i}">${LVS[i][0]} km</i> ${esc(LVS[i][2])}</span>`).join(' ')}</p>`:''}</section>`}
+/* the runners run to their places: from the start line, or from where they stood when fresh data moves them (ui.lgX, cleared when
+   the student leaves the Reyting). Only when the race is drawn anew; with "reduce motion" they stand in place at once */
+function lgRun(){const L=[...document.querySelectorAll('.lgln[data-x]')],tr=$('.lgtr');if(!L.length||!tr)return;const X=ui.lgX||(ui.lgX={});
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* each runner's start: where it stood before, else the start line; one already in its place shows its name at once (.in) */
+  tr.classList.add('nt');L.forEach(e=>{const k=e.dataset.key,f=still?e.dataset.x:X[k]!=null?X[k]:'0';e.style.setProperty('--x',f);if(+f===+e.dataset.x)e.classList.add('in')});
+  void tr.offsetWidth;tr.classList.remove('nt');L.forEach(e=>{X[e.dataset.key]=e.dataset.x});
+  /* the others run, one after another; the name and km appear when the runner arrives */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>L.filter(e=>!e.classList.contains('in')).forEach((e,i)=>setTimeout(()=>{
+    e.style.setProperty('--x',e.dataset.x);e.classList.add('run');setTimeout(()=>e.classList.add('in'),1150);setTimeout(()=>e.classList.remove('run'),1300)},i*80))))}
+/* a change of the student's place since their last visit on this phone: the place is kept per view (lgpos:, this week by its Monday);
+   the first draw after the page loads keeps the earlier place as the base, so fresh data and redraws compare with that visit */
+function lgMove(k,w,me){if(!U||!me.p)return '';const key=ST+'lgpos:'+U.id+':'+k,wk=k==='w'?w.m:0,B=ui.lgBase||(ui.lgBase={});
+  if(!(k in B)){let o=null;try{o=JSON.parse(store(key)||'null')}catch(e){}B[k]=o&&o.w===wk?+o.p||0:0}
+  store(key,JSON.stringify({w:wk,p:me.p}));const d=B[k]?B[k]-me.p:0;
+  return d?`<small class="lgmv ${d>0?'up':'dn'}">${d>0?'▲ '+d+' o‘ringa ko‘tarildingiz':'▼ '+(-d)+' o‘ringa tushdingiz'} — oxirgi kirganingizdan beri</small>`:''}
+function lgMe(R,k,p,w){const me=R.find(r=>r.me);if(!me)return '';const wk=k==='w';
+  const t=nextOf(tracks(p),p),i=t?(t.cur<0?0:t.cur):0,go=t?(t.booster?'#/me/b/'+(i+1):'#/me/a/'+encodeURIComponent(t.aid)+'/open/'+i):'';   /* = the home's "Keyingi qadam" */
+  const up=R.filter(r=>r.v>me.v),tg=up.length?up[up.length-1]:null;   /* R is sorted: the last one above is the nearest */
+  let msg,bar='';   /* equal km share a place (as on the board), so his km minus mine reaches it: the same gap as the home's "Keyingi o‘ringa" (myRank) */
+  if(!me.v&&wk)msg='Bu hafta hali yugurmadingiz. Bitta topshiriqni bajaring — poygaga qo‘shilasiz!';
+  else if(tg){msg=`🎯 ${tg.p}-o‘ringa chiqish uchun yana <b>${tg.v-me.v} km</b> kerak`;
+    bar=`<div class="lgme-bar" role="img" aria-label="${me.v} / ${tg.v} km"><i style="width:${Math.max(3,Math.min(100,Math.round(me.v/tg.v*100)))}%"></i></div>`}
+  else{const tie=R.filter(r=>!r.me&&r.v===me.v).length,nx=R.find(r=>!r.me&&r.v<me.v&&r.v>0);
+    msg=!me.v?'⚡ Hali hech kim yugurmagan — birinchi bo‘ling!':tie?`🏆 1-o‘rinni yana ${tie} kishi bilan baham ko‘ryapsiz. Yana 1 km — va yolg‘iz birinchisiz!`
+      :`🏆 Siz ${wk?'bu hafta':'guruhda'} 1-o‘rindasiz!${nx?` ${esc(nx.n)} sizdan <b>${me.v-nx.v} km</b> ortda.`:''}`}
+  return `<section class="card lgme" aria-label="Sizning o‘rningiz"><div class="lgme-pl">${me.p?`<b>${me.p}</b><small>-o‘rin</small>`:'<b>–</b><small>o‘rin yo‘q</small>'}</div>
+    <div class="lgme-tx"><span class="lgme-k">${wk?'Bu hafta':'Jami'}: <b>${me.v} km</b> · <span>${R.length} kishi ichida</span>${me.s?` · <span>🔥 ${me.s} kun ketma-ket</span>`:''}</span><p>${msg}</p>${bar}${lgMove(k,w,me)}</div>
+    ${go?`<a class="btn red lgme-go" href="${go}">${t.done?'Davom etish':'Boshlash'} <span aria-hidden="true">→</span></a>`:''}</section>`}
+function lgLast(R,w){const L=R.filter(r=>r.l>0).sort((a,b)=>b.l-a.l||String(a.n).localeCompare(String(b.n))).slice(0,3);if(!L.length)return '';
+  L.forEach((r,i)=>{r.lp=i&&L[i-1].l===r.l?L[i-1].lp:i+1});const mw=L.find(r=>r.me);
+  return `<section class="card lglast" aria-label="O‘tgan hafta g‘oliblari"><div class="lglast-h"><b>🏅 O‘tgan hafta g‘oliblari</b><small>${dmD(w.m-7)} – ${dmD(w.m-1)}</small></div>
+    <div class="lglast-g">${L.map(r=>`<div class="lgl${r.me?' me':''}"><span class="lgl-rb m${r.lp}" aria-hidden="true"></span><span class="lgl-md m${r.lp}">${r.lp}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'sm',r.ph)}<b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><span>+${r.l} km</span></div>`).join('')}</div>
+    ${mw?`<p class="lglast-me">🎉 Tabriklaymiz! O‘tgan hafta ${mw.lp}-o‘rinni egalladingiz.</p>`:''}</section>`}
+function lgList(R,k){const wk=k==='w';
+  return `<div class="card lglist lg2"><div class="lg2-h"><b>Barcha ishtirokchilar</b><small>${R.length} kishi</small></div>${R.map((r,i)=>`<div class="lgr${r.me?' me':''}" style="--i:${Math.min(i,24)}" data-lgi="${i}" tabindex="0" role="button" aria-label="${esc(r.n)}"><span class="lgn${r.p&&r.p<=3&&r.v>0?' m'+r.p:''}">${r.p||'–'}</span>${avHTML(r.a,r.n,frOf(r.f,r.t),'sm',r.ph)}<span class="lgw"><b>${esc(r.n)}${r.me?' <em>Siz</em>':''}</b><small><i class="lvp l${lvIdx(r.t)}">${LVS[lvIdx(r.t)][2]}</i>${r.s?` <span class="lgs">🔥 ${r.s} kun</span>`:''}</small></span><span class="lgt">${wk&&r.v?'+':''}${r.v}<small> km</small></span></div>`).join('')||'<div class="empty">Hali hech kim yugurmagan.</div>'}</div>`}
+function liga2HTML(p){const w=lgWeek(p),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w':'t',R=lgRank(p.board||[],k);
+  const tabs=w?`<div class="seg lgseg" role="tablist" aria-label="Reyting davri">${[['w','Bu hafta'],['t','Umumiy']].map(([v,l])=>`<button type="button" role="tab" data-lgv="${v}" class="${k===v?'on':''}" aria-selected="${k===v}">${l}</button>`).join('')}</div>`:'';
+  return `<h1 class="pgh">Reyting</h1>
+  <p class="muted lgsub">${esc(p.student.type==='guest'?'Mehmonlar':p.student.group)} guruhi. ${fairOn(p)?'Kilometrlar faqat to‘g‘ri javoblar uchun beriladi.':'Kilometrlar Booster testlari va topshiriqlar uchun beriladi.'}${w?' Har dushanba yangi haftalik poyga boshlanadi.':''}</p>
+  ${fairOn(p)?rulesBar():''}${lgTrack(R,k,w,tabs)}${lgMe(R,k,p,w)}${k==='w'?lgLast(R,w):''}${lgList(R,k)}
+  ${fairOn(p)?'':xpOldHTML(p)}`}
+/* the fair XP rules (Multi-Level, api v7, 30.11.2026): the same numbers as fair.ts on the server */
+function xpRulesHTML(p){const r=p.rules||{};
+  return `<div class="card xprule" id="xpRules"><b>Kilometrlar qanday yig‘iladi</b>
+    <p>Kilometrlar (km) faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi. Qayta ishlash — mashq qilish uchun, u kilometrlarni o‘zgartirmaydi. Oldin ular XP deb atalardi: 1 XP = 1 km.</p>
+    <p><b>Mashq, grammatika, Listening booster:</b> bosqich kilometri × to‘g‘ri javoblar ulushi. ${passPc(p,0)} dan kam bo‘lsa — 0 km. Masalan, ${kmSh(p,10)} kilometrlik mashqda 8/10 → ${kmSh(p,8)} km, 4/10 → 0 km.</p>
+    <p><b>Mock test:</b> ${r.mock>0?`har bir to‘g‘ri javob uchun ${r.mock} km, kamida ${passPc(p,1)} to‘g‘ri bo‘lsa. Masalan, ${MOCK_Q} savollik testda: 21 ta to‘g‘ri → ${r.mock*21} km, ${MOCK_Q} ta → ${r.mock*MOCK_Q} km, 10 ta → 0 km (kamida ${mockNeed(p,MOCK_Q)} ta kerak).`:`75 km × to‘g‘ri javoblar ulushi, kamida ${passPc(p,1)}. Masalan, 21/35 → 45 km, 10/35 → 0 km.`} Mock test vaqti tugamaguncha yakunlanmaydi.</p>
+    <p><b>Reading Part 1 Booster:</b> o‘qishda 6 tadan kamida ${r.bpass||3} ta to‘g‘ri bo‘lsa ${bxp(p,r.bpass||3)}–${bxp(p,6)} km, kam bo‘lsa 0 km.</p>
+    ${v9(p)?`<p><b>Dars, so‘z ro‘yxati va izohlar:</b> km berilmaydi. O‘qib chiqib “Bajardim” desangiz, keyingi bosqich ochiladi.</p>
+    <p><b>Yozish topshirig‘i:</b> km birinchi AI tekshiruvi bahosiga qarab: bosqich kilometri × AI bahosi / ${aiOf(p)}, kamida ${aiPass(p)}/${aiOf(p)}. AI tekshiruvisiz — 0 km.</p>
+    ${r.real?`<p><b>Bo‘sh urinish:</b> savollarning yarmidan kamiga javob berilgan urinish hisoblanmaydi — km bermaydi, birinchi urinish ham bo‘lmaydi va unda to‘g‘ri javoblar ko‘rsatilmaydi. Masalan, mock testni ochib, javob bermay vaqti tugasa, keyingi to‘liq urinishingiz birinchi urinish bo‘ladi. Tez ishlash uchun km kamaymaydi.</p>`:''}`
+    :`<p><b>Dars, so‘zlar va yozish bosqichlari:</b> o‘qib yoki yozib “Bajardim” desangiz — belgilangan km.</p>`}
+    ${hwOn(p)?`<p><b>Vazifalar:</b> ustoz muddat bilan beradi. Muddatida bajarsangiz — ${hwPrize(p)?'vazifada ko‘rsatilgan km qo‘shiladi (xarita bosqichlari o‘z km’ini ham beradi)':'odatdagi km (xarita bosqichlari o‘z km’ini beradi, yozma vazifada — ustoz belgilagan km)'}. Bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi; muddatdan keyin ${hwBack(p)} kun ichida bajarsangiz, jarimaning yarmi qaytadi. Ustoz uzrli deb belgilasa — km berilmaydi ham, olinmaydi ham.${hwPrize(p)?` <b>AI Speaking vazifasi:</b> vazifa berilgandan keyin 4 qismning hammasi (1.1, 1.2, 2, 3) AI bilan tekshirilsa bajarilgan bo‘ladi, har bir qismda kamida ${SPEAK_W} ta so‘z eshitilishi kerak — eng osoni “To‘liq mock imtihon”.`:''}</p>
+    <p><b>Qarz:</b> km 0 dan pastga tushmaydi: qolgani “qarz” bo‘ladi va yangi km avval qarzni to‘laydi. Hafta poygasi har dushanba yangidan boshlanadi.</p>`:''}
+    <p><b>Ketma-ket kirgan kunlar uchun sovg‘a:</b> ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km — har biri faqat bir marta.</p>
+    <p class="muted">Oldingi natijalar ham shu qoidalar bilan qayta hisoblangan.</p></div>`}
+
+/* 04.12.2026 (his "the rules in the Reyting are so much ... need to be brief ... a small bar ... a pop up and the background is blurred"):
+   the Reyting (Multi-Level) shows a bar; it opens the rules in a few short lines (the same numbers as fair.ts). The details of each kind of
+   test stay in the pop-up of its map step ("Ochish" / "Boshlash"), which every student sees before a test */
+const rulesBar=()=>`<button type="button" class="card dxato lgrb" id="lgRules"><span class="dx-ic" aria-hidden="true">📋</span><span class="dx-t"><b>Reyting qoidalari</b><small>Kilometrlar qanday yig‘iladi — qisqa qilib</small></span><span class="dx-go"><span>Ochish</span><i aria-hidden="true">→</i></span></button>`;
+function rulesPop(p){const r=p.rules||{},L=[
+    ['✅','Km faqat <b>to‘g‘ri javoblar</b> uchun beriladi va faqat <b>birinchi urinish</b> hisoblanadi.'],
+    ['🔁','Qayta ishlash — mashq uchun: km o‘zgarmaydi.'],
+    ['📝',`Mashq, grammatika, Listening booster: kamida <b>${passPc(p,0)}</b> to‘g‘ri bo‘lsa km olasiz.`],
+    ['🎯',r.mock>0?`Mock test: har bir to‘g‘ri javob — <b>${r.mock} km</b> (kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`:`Mock test: to‘g‘ri javoblarga qarab 75 km gacha (kamida ${passPc(p,1)} to‘g‘ri bo‘lsa).`],
+    ...(v9(p)?[['📖','Dars, so‘z ro‘yxati va izohlar: km berilmaydi.'],['✍️',`Yozish: km AI bahosiga qarab (kamida ${aiPass(p)}/${aiOf(p)}).`]]:[]),
+    ...(r.real?[['⏳','Savollarning yarmidan kamiga javob berilgan urinish hisoblanmaydi.']]:[]),
+    ...(hwOn(p)?[['📌',`Vazifa muddatida bajarilmasa — vazifa km’ining ${hwPen(p)} baravari ayriladi.`]]:[]),
+    ['🔥',`Ketma-ket kirgan kunlar uchun sovg‘a (bir marta): ${GIFTS.map(g=>g[0]+' kun +'+g[1]).join(', ')} km.`],
+    ['🏁','Hafta poygasi har dushanba yangidan boshlanadi.']];
+  modal(`<h3 class="rp-h">📋 Reyting qoidalari</h3><ul class="rp-l">${L.map(([i,t])=>`<li><span aria-hidden="true">${i}</span><p>${t}</p></li>`).join('')}</ul>
+    <p class="muted rp-n">Har bir testning qisqa qoidasi uni ochishdan oldin ham ko‘rsatiladi.</p>`,[{t:'Tushunarli',cls:'red'}]);
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(bg)bg.classList.add('mblur','mtall','mrules')}
+
+
+/* ================= PROFILE (Multi-Level, 25.11.2026): avatar + frame, days in a row, gifts, graphs ================= */
+/* 06.12.2026: helpers the Profil 2.0 code uses (copied from Multi-Level): today in Tashkent, this week's race rows */
 const xsOf=(p,k,full)=>{const v=p&&p.xs&&p.xs[k];return v?v[0]:full};
-const qarzOf=p=>0;   /* General English 3 has no homework debt (qarz is Multi-Level's) */
+const qarzOf=p=>Math.max(0,+(((p&&p.rules&&p.rules.hw&&p.xp)||{}).Q)||0);   /* 06.12.2026: the km rules' debt (homework only) */
+const fairOn=p=>!!(p&&p.rules&&p.rules.fair);
+const passPc=(p,ex)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[ex?1:0];return Math.round(x[0]/x[1]*100)+'%'};   /* the least share of right answers that gives XP */
+const v9=p=>fairOn(p)&&p.rules.none===0;
+const shOf=p=>{const s=fairOn(p)&&p.rules.share;return Array.isArray(s)&&s[1]>0?s:[1,1]};
+const kmSh=(p,x)=>{const s=shOf(p);return Math.round((+x||0)*s[0]/s[1])};
+const halfOn=p=>{const s=shOf(p);return s[0]!==s[1]};
+const mockOn=p=>fairOn(p)&&p.rules.mock>0;
+const mockNeed=(p,q)=>{const x=(((p&&p.rules)||{}).pass||[[1,2],[3,10]])[1];return Math.ceil(q*x[0]/x[1])};   /* right answers needed for km */
+const aiOf=p=>(p.rules||{}).aiOf||75,aiPass=p=>{const ps=((p.rules||{}).pass||[[1,2]])[0];return Math.ceil(aiOf(p)*ps[0]/ps[1])};
+function lastAct(p,aid){let t=0;const pt=p.pat||{};for(const k in pt)if(k.split(':')[0]===aid&&pt[k]>t)t=pt[k];
+  (p.res||[]).forEach(r=>{if(r.a===aid&&r.at>t)t=r.at});
+  if(aid===BOOSTER_AID)Object.values(((p.booster||{}).tests)||{}).forEach(x=>{const a=x&&x.res&&x.res.at;if(a>t)t=a});
+  return t}
+function nextOf(T,p){const open=T.filter(t=>!t.finished&&t.total);let best=null,bt=0;open.forEach(t=>{const a=lastAct(p,t.aid);if(a>bt){bt=a;best=t}});return best||open[0]||null}
+const MOCK_Q=35;   /* = Multi-Level (fair.ts MOCK_Q): only for the rules text */
+const hwOn=p=>false;   /* General English 3 has no homework tasks page: the rules do not list them */
+const hwPen=p=>((((p&&p.rules)||{}).hw)||[2,3])[0],hwBack=p=>((((p&&p.rules)||{}).hw)||[2,3])[1];
+const hwPrize=p=>!!((((p&&p.rules)||{}).hw)||[])[2],SPEAK_W=10,SPEAK_URL='mashq.html#speak';
+function rulesSync(p){const g=p&&p.rules&&p.rules.gifts;if(Array.isArray(g))g.forEach(x=>{const f=GIFTS.find(y=>y[0]===x[0]);if(f)f[1]=x[1]})}
 const AVS={fox:['🦊','#FFE3D1','Tulki'],lion:['🦁','#FFF0C2','Sher'],tiger:['🐯','#FFE6CC','Yo‘lbars'],panda:['🐼','#E6E9EF','Panda'],koala:['🐨','#E3E8F0','Koala'],owl:['🦉','#EFE2D3','Boyqush'],
   dolphin:['🐬','#DCEBFF','Delfin'],eagle:['🦅','#EDE3D8','Burgut'],wolf:['🐺','#E2E5EA','Bo‘ri'],bear:['🐻','#F1E1D3','Ayiq'],cat:['🐱','#FBE3EE','Mushuk'],penguin:['🐧','#DDF2FB','Pingvin'],
   butterfly:['🦋','#EADFFF','Kapalak',3],dragon:['🐉','#DDF5E4','Ajdar',7],unicorn:['🦄','#FBE0F1','Yagona shox',14],rocket:['🚀','#DCE6FF','Raketa',30],star:['🌟','#FFF1C9','Yulduz',60]};
@@ -1124,7 +1257,7 @@ function profHTML(p){
   </section>
   <h2 class="sech">Sovg‘alar</h2>
   <div class="gifts">${GIFTS.map(g=>{const got=a.best>=g[0],av=AVS[g[2]];return `<div class="gift ${got?'got':''}"><div class="gbx${G3P?'':' gpic'}">${!got?'🎁':G3P?av[0]:`<span class="avi em">${avImg(g[2])}</span>`}</div><b>${g[0]} kun</b><small>${got?esc(av[2])+' · +'+g[1]+' '+XU:'+'+g[1]+' '+XU+' · avatar'}</small><span class="gtag">${got?'✓ Olindi':a.cur?Math.min(a.cur,g[0])+'/'+g[0]:'🔒'}</span></div>`}).join('')}</div>
-  <p class="muted gnote">${G3?'Sovg‘a XP':'Sovg‘a kilometrlari'} har bir sovg‘a uchun faqat bir marta beriladi — hammaga adolatli.</p>
+  <p class="muted gnote">${G3?'Sovg‘a km':'Sovg‘a kilometrlari'} har bir sovg‘a uchun faqat bir marta beriladi — hammaga adolatli.</p>
   <h2 class="sech">Natijalarim</h2>
   <div class="pft">
     <div class="card"><b>${rk?rk.me.r+'<small>-o‘rin</small>':'–'}</b><span>${s.type==='guest'?'mehmonlar':esc(s.group)} guruhida</span></div>
@@ -1134,12 +1267,12 @@ function profHTML(p){
   </div>
   <div class="card pfc"><h3>Mashqlardagi natijalar <small>oxirgi ${acc.length} ta, foizda</small></h3>
     ${acc.length?`<div class="cwrap" style="--cc:#E3101F">${lineChart(acc,{min:0,max:100,unit:'%',grid:[0,50,100],label:'Mashqlardagi natijalar'})}</div>`:'<p class="muted empty">Mashq bajarib, “Javoblarni tekshirish”ni bossangiz, natijangiz shu yerda chiziq bo‘lib chiqadi.</p>'}</div>
-  <div class="card pfc"><h3>${G3?'XP o‘sishi':'Bosib o‘tilgan masofa'}</h3>${xl.length>1?`<div class="cwrap" style="--cc:#2457D6">${lineChart(xl,{min:0,label:G3?'XP o‘sishi':'Bosib o‘tilgan masofa'})}</div>`:`<p class="muted empty">${G3?'XP to‘plaganingiz':'Kilometr yig‘ganingiz'} sari bu chiziq yuqoriga ko‘tariladi.</p>`}</div>
+  <div class="card pfc"><h3>${G3?'km o‘sishi':'Bosib o‘tilgan masofa'}</h3>${xl.length>1?`<div class="cwrap" style="--cc:#2457D6">${lineChart(xl,{min:0,label:G3?'km o‘sishi':'Bosib o‘tilgan masofa'})}</div>`:`<p class="muted empty">${G3?'km to‘plaganingiz':'Kilometr yig‘ganingiz'} sari bu chiziq yuqoriga ko‘tariladi.</p>`}</div>
   ${ex.length?`<div class="card pfc"><h3>Mock testlar <small>ball, 75 dan</small></h3><div class="cwrap" style="--cc:#159947">${lineChart(ex,{min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']],label:'Mock testlar'})}</div></div>`:''}
   ${skills.length?`<div class="card pfc"><h3>Ko‘nikmalar <small>o‘rtacha foiz</small></h3><div class="skl">${skills.map(([k,v,n])=>`<div class="skr"><span>${esc(k)}<small>${n} ta</small></span><div class="skb"><b class="${pcCls(v)}" style="width:${Math.max(3,v)}%"></b></div><em>${v}%</em></div>`).join('')}</div></div>`:''}
   <div class="card pfc"><h3>Faollik kalendari <small>oxirgi 12 hafta</small></h3>${heatHTML(a.days,a.now,12)}</div>
   ${G3P?`<h2 class="sech">Ramkalar — qanday almashadi?</h2>
-  <div class="card frl"><p class="muted">Ramkangiz ${G3?'XP darajangizga':'kilometrlaringizga'} qarab <b>o‘zi almashadi</b>. ${G3?'XP':'Kilometrlar'} — ${G3?'':'Booster testlari, '}topshiriq bosqichlari va kunlik seriya sovg‘alari uchun beriladi.</p>
+  <div class="card frl"><p class="muted">Ramkangiz ${G3?'km darajangizga':'kilometrlaringizga'} qarab <b>o‘zi almashadi</b>. ${G3?'km':'Kilometrlar'} — ${G3?'':'Booster testlari, '}topshiriq bosqichlari va kunlik seriya sovg‘alari uchun beriladi.</p>
     <div class="frs">${LVS.map((l,i)=>`<div class="fr ${i===li?'on':i<li?'pass':''}">${avHTML(p.av,s.name,G3?i:RKX[i][0],'md',p.ph&&p.ph.c)}<b>${l[1]} ${esc(l[2])}</b><small>${l[0]} ${XU}${i===li?' · siz shu yerdasiz':i<li?' · ✓':' · yana '+(l[0]-x.T)+' '+XU}</small><span>${esc(G3?FRAMES[i]:RKX[i][1])}</span></div>`).join('')}</div></div>`:ladSec(p)}
   ${R.length?`<h2 class="sech">So‘nggi natijalar</h2><div class="card rlist">${R.slice(-10).reverse().map(r=>`<div class="rrow"><span class="rsc ${pcCls(pctOf(r))}">${r.k==='exam'&&r.b!=null?r.b:r.ok+'/'+r.of}</span><span class="rtx"><b>${esc(r.ti||'Mashq')}</b><small>${dmY(r.at)} ${hm(r.at)}${r.sec?' · '+durUz(r.sec):''}${r.k==='exam'&&r.lv?' · '+esc(r.lv):''}</small></span><em>${pctOf(r)}%</em></div>`).join('')}</div>`:''}
   ${fxHTML()}`;
@@ -1178,19 +1311,19 @@ function pf2Top(p){const s=p.student,x=p.xp||{T:0},a=actOf(p),li=lvIdx(x.T),r=RK
     <div class="pf2-row"><button class="pfav" id="pfAv" aria-label="Rasmni almashtirish">${avHTML(p.av,s.name,f,'xl',p.ph&&p.ph.c)}<span class="pfed">✎</span></button>
       <div class="pf2-id"><h1>${esc(s.name)}</h1><div class="pf2-meta">${s.type==='guest'?'<span>Mehmon</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}</div>
         <span class="rkchip" style="--rk2:${c[1]};--rk3:${c[2]}">${r[1]} ${esc(r[2])}</span></div></div>
-    <div class="pf2-km"><b>${x.T}<small>XP</small></b><span>${q?'qarz '+q+' XP · ':''}Ramka: ${esc(frName(f))}</span></div>
+    <div class="pf2-km"><b>${x.T}<small>km</small></b><span>${q?'qarz '+q+' km · ':''}Ramka: ${esc(frName(f))}</span></div>
     <div class="pf2-bar" role="img" aria-label="Keyingi darajagacha ${pct}%"><b style="width:${pct}%"></b></div>
-    <p class="pf2-nx">${n?`Keyingi daraja: <b>${n[1]} ${esc(n[2])}</b> · yana <b>${n[0]-x.T} XP</b>`:'<b>🌌 Eng yuqori daraja!</b> Siz — Koinot chempioni.'}</p>
+    <p class="pf2-nx">${n?`Keyingi daraja: <b>${n[1]} ${esc(n[2])}</b> · yana <b>${n[0]-x.T} km</b>`:'<b>🌌 Eng yuqori daraja!</b> Siz — Koinot chempioni.'}</p>
     <div class="pf2-acts"><button type="button" id="pfRasm"><span aria-hidden="true">🖼️</span>Rasm</button><button type="button" id="pfRamka"><span aria-hidden="true">⭕</span>Ramka</button><button type="button" class="pri" id="pfShare"><span aria-hidden="true">📤</span>Ulashish</button></div>
-    <div class="pf2-chips"><span>🔥 ${a.cur} kun ketma-ket</span><span>🎁 ${gifts} ta sovg‘a</span></div></section>`}
+    <div class="pf2-chips"><span>🔥 ${a.cur} kun ketma-ket</span>${me&&me.p?`<span>🏁 Hafta poygasi: ${me.p}-o‘rin</span>`:''}<span>🎁 ${gifts} ta sovg‘a</span></div></section>`}
 /* the 14 ranks (mockup part 2): each in its own frame with the student's picture, its XP, frame and rank picture, and where the student
    is: ✓ o‘tilgan / ● siz shu yerdasiz / 🔒 yana N XP. A row opens a big preview */
 function ladHTML(p){const x=p.xp||{T:0},li=lvIdx(x.T),s=p.student,ph=p.ph&&p.ph.c;
   return `<ol class="lad">${RK14.map((r,i)=>{const st=i<li?'pass':i===li?'here':'lock',k=RKX[i][2];
-    return `<li class="lrk ${st}" data-rk="${i}" tabindex="0" role="button" aria-label="${esc(r[2])}, ${r[0]} XP">${avHTML(p.av,s.name,RKX[i][0],'md',ph)}<span class="lrk-t"><b>${r[1]} ${esc(r[2])}</b><small>${r[0]} XP · ${esc(RKX[i][1])}</small><span class="lrk-s">${st==='pass'?'✓ o‘tilgan':st==='here'?'● siz shu yerdasiz':'🔒 yana '+(r[0]-x.T)+' XP'}</span></span>${k?`<span class="lrk-g"><span class="avi em" style="background:${AVS[k][1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}"></span>${esc(AVS[k][2])}${i===4&&s.type!=='guest'?'<br>+ 📷 o‘z rasmi':''}</span>`:'<span class="lrk-g">—</span>'}</li>`}).join('')}</ol>`}
+    return `<li class="lrk ${st}" data-rk="${i}" tabindex="0" role="button" aria-label="${esc(r[2])}, ${r[0]} km">${avHTML(p.av,s.name,RKX[i][0],'md',ph)}<span class="lrk-t"><b>${r[1]} ${esc(r[2])}</b><small>${r[0]} km · ${esc(RKX[i][1])}</small><span class="lrk-s">${st==='pass'?'✓ o‘tilgan':st==='here'?'● siz shu yerdasiz':'🔒 yana '+(r[0]-x.T)+' km'}</span></span>${k?`<span class="lrk-g"><span class="avi em" style="background:${AVS[k][1]}"><img class="avim" src="img/av/${k}.webp" alt="" decoding="async" data-e="${AVS[k][0]}"></span>${esc(AVS[k][2])}${i===4&&s.type!=='guest'?'<br>+ 📷 o‘z rasmi':''}</span>`:'<span class="lrk-g">—</span>'}</li>`}).join('')}</ol>`}
 const ladSec=p=>`<h2 class="sech">Darajalar va ramkalar</h2><div class="card lad-c">${ladHTML(p)}</div>`;
 function lrkOpen(i){const r=RK14[i],k=RKX[i][2];
-  modal(`<div class="lrk-big">${avHTML(P.av,P.student.name,RKX[i][0],'xl',P.ph&&P.ph.c)}<h3>${r[1]} ${esc(r[2])}</h3><p class="muted">${r[0]} XP · ${esc(RKX[i][1])}${k?' · rasm: '+esc(AVS[k][2]):''}</p></div>`,[{t:'Yopish'}])}
+  modal(`<div class="lrk-big">${avHTML(P.av,P.student.name,RKX[i][0],'xl',P.ph&&P.ph.c)}<h3>${r[1]} ${esc(r[2])}</h3><p class="muted">${r[0]} km · ${esc(RKX[i][1])}${k?' · rasm: '+esc(AVS[k][2]):''}</p></div>`,[{t:'Yopish'}])}
 /* the 20 new pictures carry "YANGI" for 14 days from the first time this student opens the picker on this phone (ST+'avnew:'+id) */
 const AVNEW=FREE_NEW.concat(RKX.map(r=>r[2]).filter(Boolean));
 function avNew(){const k=ST+'avnew:'+U.id;let t=+store(k)||0;if(!t){t=Date.now();store(k,String(t))}return Date.now()-t<14*864e5}
@@ -1202,7 +1335,7 @@ const PH_KM=150,PH_MAX=80000;
 function phCardHTML(p){
   if(G3P||!p||!p.student||p.student.type==='guest')return '';
   const km=(p.xp||{}).T||0,ph=p.ph||{},c=ph.c||'',n=ph.n||'',st=ph.st||'',can=km>=PH_KM,nm=esc(initials(p.student.name));
-  if(!can&&!c&&!n)return `<div class="phc lock"><h4 class="avh">📷 O‘z rasmingiz</h4><p>⚡ Faol o‘quvchi (${PH_KM} XP) darajasidan ochiladi · yana <b>${PH_KM-km} XP</b></p></div>`;
+  if(!can&&!c&&!n)return `<div class="phc lock"><h4 class="avh">📷 O‘z rasmingiz</h4><p>⚡ Faol o‘quvchi (${PH_KM} km) darajasidan ochiladi · yana <b>${PH_KM-km} km</b></p></div>`;
   const line=st==='wait'&&n?`<p class="phst">⏳ Ustoz tekshiryapti${c?'. Hozircha eski rasmingiz ko‘rinadi.':''}</p>`
     :st==='no'?'<p class="phst no">Ustoz bu rasmni qabul qilmadi. Boshqasini yuklashingiz mumkin.</p>'
     :c?`<p class="phst ok">✓ Tasdiqlandi</p><p>${p.av==='photo'?'Sinfdoshlaringiz endi rasmingizni ko‘radi.':'Uni taqish uchun «📷 O‘z rasmim»ni tanlang.'}</p>`:'<p>O‘z rasmingizni yuklang. Ustoz tasdiqlagach, sinfdoshlaringiz ham ko‘radi.</p>';
@@ -1223,7 +1356,7 @@ async function phMake(f){let src=null,w=0,h=0,u='';
   catch(e){return null}
   finally{try{if(src&&src.close)src.close()}catch(e){}if(u)URL.revokeObjectURL(u)}}
 const phErr=j=>!j?'Yuborilmadi. Internetni tekshiring.':j.error==='limit'?'Bugun 5 marta yukladingiz. Ertaga yana urinib ko‘ring.'
-  :j.error==='locked'?`O‘z rasm ⚡ Faol o‘quvchi (${PH_KM} XP) darajasidan ochiladi.`:j.error==='bad'?'Bu rasmni yuborib bo‘lmadi. Boshqa rasm tanlang.'
+  :j.error==='locked'?`O‘z rasm ⚡ Faol o‘quvchi (${PH_KM} km) darajasidan ochiladi.`:j.error==='bad'?'Bu rasmni yuborib bo‘lmadi. Boshqa rasm tanlang.'
   :'Rasm yuklash hozircha ishlamayapti. Keyinroq urinib ko‘ring.';
 /* the preview: the picture as classmates will see it (round, in the student's frame), "Boshqa rasm" / "Yuborish" */
 async function phUpload(f){const d=await phMake(f);
@@ -1258,7 +1391,7 @@ function rkCheck(){if(G3P||!P||!U||!P.xp||!P.student)return;const k=ST+'rk:'+U.i
 function rkShow(o,li){const r=RK14[li],s=P.student,ph=P.ph&&P.ph.c,hand=typeof P.fr==='string'&&RKI[P.fr]!=null,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pics=RKX.slice(o+1,li+1).map(x=>x[2]).filter(k=>k&&AVS[k]),up=f=>avHTML(P.av,s.name,f,'xl',ph);
   const d=document.createElement('div');d.className='rkup';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Yangi daraja');
-  d.innerHTML=`<div class="lvup${still?' go done':''}"><small>${RK14[o][0]} → ${r[0]} XP</small><h3>Yangi daraja!</h3><div class="stage"><span class="flash"></span><span class="upav">${up(still?RKX[li][0]:RKX[o][0])}</span></div>
+  d.innerHTML=`<div class="lvup${still?' go done':''}"><small>${RK14[o][0]} → ${r[0]} km</small><h3>Yangi daraja!</h3><div class="stage"><span class="flash"></span><span class="upav">${up(still?RKX[li][0]:RKX[o][0])}</span></div>
     <div class="nm later">${r[1]} ${esc(r[2])}</div><div class="ln later">Yangi ramka: <b>${esc(RKX[li][1])}</b></div>
     ${pics.length?`<div class="ln later">${pics.map(k=>`<img src="img/av/${k}.webp" alt="">`).join('')}<span>${pics.length>1?'Yangi rasmlar ochildi':'Yangi rasm ochildi'}: <b>${pics.map(k=>esc(AVS[k][2])).join(', ')}</b></span></div>`:''}
     ${o<4&&li>=4&&s.type!=='guest'?'<div class="ln later">📷 O‘z rasmingizni qo‘yish mumkin</div>':''}
@@ -1276,7 +1409,7 @@ function rkShow(o,li){const r=RK14[li],s=P.student,ph=P.ph&&P.ph.c,hand=typeof P
 /* the update card (design §9): once per student and phone (ST+'pf2:'+id), on the home page, in the style of the 30.11 race card */
 function pf2Card(p){if(G3P||!U||!p||!p.student||store(ST+'pf2:'+U.id))return '';const km=(p.xp||{}).T||0,r=RK14[lvIdx(km)];
   return `<section class="card xpnew pf2new" aria-label="Profil yangilandi"><div class="pf2new-r">${avHTML(p.av,p.student.name,frOf(p.fr,km),'md',p.ph&&p.ph.c)}<div><b>✨ Profil yangilandi: 14 daraja, yangi ramkalar va 3D rasmlar</b>
-    <p>Siz hozir: <b>${r[1]} ${esc(r[2])}</b> · ${km} XP. Har bir yangi daraja — yangi ramka va yangi rasm.${p.student.type==='guest'?'':' 150 XP dan o‘z rasmingizni ham qo‘yishingiz mumkin.'}</p></div></div>
+    <p>Siz hozir: <b>${r[1]} ${esc(r[2])}</b> · ${km} km. Har bir yangi daraja — yangi ramka va yangi rasm.${p.student.type==='guest'?'':' 150 km dan o‘z rasmingizni ham qo‘yishingiz mumkin.'}</p></div></div>
     <div class="xpn-b"><button class="btn ghost" id="pf2Ok" type="button">Tushunarli</button><a class="btn red" href="#/me/profil" id="pf2Go">Ko‘rish</a></div></section>`}
 /* a bottom sheet (the classmate card, the share picture): ✕, "Yopish", the backdrop, Esc and a page change close it; one at a time */
 let MXC=null;
@@ -1290,9 +1423,9 @@ function bsheet(html,label,onClose){if(MXC)MXC();const prev=document.activeEleme
 /* the classmate card (design §9): a runner or a list row of the race; only the board rows (the student's own group). The gap: this
    week's XP in Hafta poygasi, all XP in Umumiy marafon */
 function lgSheet(r,k,R){const me=R.find(x=>x.me),wk=k==='w',li=lvIdx(r.t),c=RKC[li],g=me&&!r.me?(wk?(+r.w||0)-(+me.w||0):(+r.t||0)-(+me.t||0)):0;
-  const msg=r.me?'Bu sizning kartangiz — sinfdoshlaringiz shuni ko‘radi.':!me?'':(g>0?`Sizdan ${g} XP oldinda`:g<0?`Sizdan ${-g} XP orqada`:'Siz bilan teng')+` <small>(${wk?'bu hafta':'jami'})</small>`;
+  const msg=r.me?'Bu sizning kartangiz — sinfdoshlaringiz shuni ko‘radi.':!me?'':(g>0?`Sizdan ${g} km oldinda`:g<0?`Sizdan ${-g} km orqada`:'Siz bilan teng')+` <small>(${wk?'bu hafta':'jami'})</small>`;
   bsheet(`${avHTML(r.a,r.n,frOf(r.f,r.t),'xl',r.ph)}<h3>${esc(r.n)}</h3><span class="rkchip" style="--rk2:${c[1]};--rk3:${c[2]}">${RK14[li][1]} ${esc(RK14[li][2])}</span>
-    <div class="mxst"><div><b>${+r.t||0}</b><small>jami XP</small></div>${typeof r.w==='number'?`<div><b>${r.w}</b><small>bu hafta</small></div>`:''}${typeof r.s==='number'?`<div><b>🔥 ${r.s}</b><small>kun ketma-ket</small></div>`:''}</div>
+    <div class="mxst"><div><b>${+r.t||0}</b><small>jami km</small></div>${typeof r.w==='number'?`<div><b>${r.w}</b><small>bu hafta</small></div>`:''}${typeof r.s==='number'?`<div><b>🔥 ${r.s}</b><small>kun ketma-ket</small></div>`:''}</div>
     ${msg?`<p class="mxmsg">${msg}</p>`:''}`,r.n)}
 function bindLg(){const w=lgWeek(P),k=w&&store(ST+'lgv:'+(U&&U.id))!=='t'?'w':'t',R=lgRank(P.board||[],k);
   document.querySelectorAll('[data-lgi]').forEach(e=>{const r=R[+e.dataset.lgi];if(!r)return;const open=()=>{sfx('tap');lgSheet(r,k,R)};
@@ -1330,9 +1463,9 @@ async function shareDraw(){const s=P.student,x=P.xp||{T:0},a=actOf(P),li=lvIdx(x
   if(FEMB[f]){g.font=F(400,Math.round(R*.5));g.textAlign='center';g.textBaseline='middle';g.fillText(FEMB[f],cx+R*.74,cy+R*.74)}
   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='alphabetic';let fs=64;g.font=F(800,fs);while(fs>34&&g.measureText(s.name).width>W-120){fs-=4;g.font=F(800,fs)}g.fillText(s.name,cx,760);
   const chip=r[1]+' '+r[2];g.font=F(800,38);const cw=g.measureText(chip).width+64;rrect(g,cx-cw/2,800,cw,72,36);g.fillStyle=c[1];g.fill();g.fillStyle=c[2];g.textBaseline='middle';g.fillText(chip,cx,838);
-  const kmS=String(x.T||0);g.textBaseline='alphabetic';g.font=F(700,190,1);const kw=g.measureText(kmS).width;g.font=F(600,60);const uw=g.measureText(' XP').width,kx=cx-(kw+uw)/2;
-  g.textAlign='left';g.fillStyle='#fff';g.font=F(700,190,1);g.fillText(kmS,kx,1075);g.globalAlpha=.75;g.font=F(600,60);g.fillText(' XP',kx+kw,1075);g.globalAlpha=1;
-  const chips=['🔥 '+a.cur+' kun ketma-ket'];
+  const kmS=String(x.T||0);g.textBaseline='alphabetic';g.font=F(700,190,1);const kw=g.measureText(kmS).width;g.font=F(600,60);const uw=g.measureText(' km').width,kx=cx-(kw+uw)/2;
+  g.textAlign='left';g.fillStyle='#fff';g.font=F(700,190,1);g.fillText(kmS,kx,1075);g.globalAlpha=.75;g.font=F(600,60);g.fillText(' km',kx+kw,1075);g.globalAlpha=1;
+  const chips=['🔥 '+a.cur+' kun ketma-ket'];if(me&&me.p)chips.push('🏁 Hafta poygasi: '+me.p+'-o‘rin');
   g.font=F(700,32);g.textBaseline='middle';g.textAlign='center';const ws=chips.map(t=>g.measureText(t).width+52),tot=ws.reduce((q,w)=>q+w,0)+18*(chips.length-1);let px=cx-tot/2;
   chips.forEach((t,i)=>{rrect(g,px,1112,ws[i],62,20);g.fillStyle='rgba(255,255,255,.12)';g.fill();g.fillStyle='#fff';g.fillText(t,px+ws[i]/2,1144);px+=ws[i]+18});
   g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,1232,W,2);g.fillStyle='#C9D3EA';g.font=F(600,32);g.fillText('toxirovteacher.github.io/edunest-multilevel',cx,1292);
@@ -1355,7 +1488,7 @@ function avPick(){if(G3P)return avPickG3();
   modal(`<h3>Rasmingizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Rasmlar ketma-ket kirgan kunlar va yangi darajalar uchun sovg‘a bo‘lib ochiladi.</p>
     <div class="pk2"><h4 class="avh">Hammaga ochiq</h4><div class="avg">${Object.keys(AVS).filter(k=>!AVS[k][3]&&RKPIC[k]==null).map(k=>cell(k,'')).join('')}</div>
     <h4 class="avh">Ketma-ket kunlar sovg‘asi</h4><div class="avg">${GIFTS.map(g=>cell(g[2],a.best<g[0]?g[0]+' kun':'')).join('')}</div>
-    <h4 class="avh">Daraja sovg‘asi</h4><div class="avg">${RKX.filter(r=>r[2]).map(r=>cell(r[2],km<RKPIC[r[2]]?RKPIC[r[2]]+' XP':'')).join('')}</div>
+    <h4 class="avh">Daraja sovg‘asi</h4><div class="avg">${RKX.filter(r=>r[2]).map(r=>cell(r[2],km<RKPIC[r[2]]?RKPIC[r[2]]+' km':'')).join('')}</div>
     ${phCardHTML(P)}</div>
     <button class="btn ghost block" data-av="" style="margin-top:10px">Bosh harflar (${esc(initials(P.student.name))})</button>`,[{t:'Yopish'}]);$('.modal-bg').classList.add('mtall');
   document.querySelectorAll('.modal-bg [data-av]').forEach(b=>b.onclick=async()=>{const k=b.dataset.av,why=b.dataset.why;
@@ -1368,12 +1501,12 @@ function avPick(){if(G3P)return avPickG3();
    locked (earned stays earned) and tapping it changes nothing; a locked one says its XP and sends nothing */
 function frPick(){const km=(P.xp||{}).T||0,cur=typeof P.fr==='string'&&RKI[P.fr]!=null?P.fr:'',s=P.student,ph=P.ph&&P.ph.c;
   const cell=(r,i)=>{const on=r[0]===cur,lk=km<RK14[i][0]&&!on;
-    return `<button class="frc ${on?'on':''} ${lk?'lock':''}" data-fr="${r[0]}" ${lk?`aria-disabled="true" data-why="${RK14[i][0]}"`:''} aria-label="${esc(r[1])}">${avHTML(P.av,s.name,r[0],'md',ph)}<small>${lk?'🔒 '+RK14[i][0]+' XP':esc(r[1])}</small></button>`};
+    return `<button class="frc ${on?'on':''} ${lk?'lock':''}" data-fr="${r[0]}" ${lk?`aria-disabled="true" data-why="${RK14[i][0]}"`:''} aria-label="${esc(r[1])}">${avHTML(P.av,s.name,r[0],'md',ph)}<small>${lk?'🔒 '+RK14[i][0]+' km':esc(r[1])}</small></button>`};
   modal(`<h3>Ramkangizni tanlang</h3><p class="muted" style="margin:4px 0 10px">Yetib kelgan darajalaringizning istalgan ramkasini taqing yoki “Avto”ni qoldiring.</p>
     <button class="autochip ${cur?'':'on'}" data-fr="">⟳ Avto: har doim eng yangi daraja</button>
     <div class="frg">${RKX.map(cell).join('')}</div>`,[{t:'Yopish'}]);$('.modal-bg').classList.add('mtall');
   document.querySelectorAll('.modal-bg [data-fr]').forEach(b=>b.onclick=async()=>{const k=b.dataset.fr,why=b.dataset.why;
-    if(why){sfx('lock');toast(`Bu ramka ${why} XP dan ochiladi`);return}
+    if(why){sfx('lock');toast(`Bu ramka ${why} km dan ochiladi`);return}
     if(k===cur){closeModals();return}
     sfx('tap');const old=P.fr;if(k)P.fr=k;else delete P.fr;store(ST+'p:'+U.id,JSON.stringify(P));closeModals();drawMe();
     try{const j=await cpost({action:'setFr',id:U.id,t:U.t,fr:k});if(!j||!j.ok)throw 0;toast(k?'Ramka saqlandi':'Avto: ramka darajangiz bilan almashadi')}
@@ -1403,7 +1536,7 @@ function mapHTML(p,t){
   const earned=t.steps.reduce((s,x)=>s+(x.done?x.xp||0:0),0);
   return `<div class="mapwrap">
     <div class="maphead">
-      <div><h1>${esc(t.title)}</h1><p>${t.done}/${t.total} bosqich · ${earned} XP</p></div>${sndBtn()}
+      <div><h1>${esc(t.title)}</h1><p>${t.done}/${t.total} bosqich · ${earned} km</p></div>${sndBtn()}
     </div>
     <div class="mapprog"><b style="width:${t.done/t.total*100}%"></b></div>
     <div class="map" id="map" aria-label="Yo‘l xaritasi"></div>
@@ -1449,17 +1582,17 @@ function bindMap(p,t){
 const ownPage=l=>/^(viewer|mashq|grammar)\.html/.test(l||'');
 const grLesson=l=>/^(?:grammar|mashq)\.html#d=gr\d[a-z0-9-]*&x=n\d/.test(l||'');   /* the grammar lesson: read to the end, nothing to check */
 function stepHref(l,aid,i){return ownPage(l)?`${l}&a=${encodeURIComponent(aid)}&s=${i}`:l}
-function xpPop(n,fin){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>+${n} XP</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function xpPop(n,fin){const d=document.createElement('div');d.className='xppop';d.innerHTML=`<b>+${n} km</b><span>${fin?'Hammasi tugadi! Sertifikat tayyor':'Keyingi bosqich ochildi'}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function openSheet(p,t,i){
   const s=t.steps[i];const sh=$('#sheet'),bg=$('#sheetBg');
   let body;
   if(t.booster){const n=i+1;
     body=`<div class="shk">${n}-test · ${s.pack}-to‘plam</div><h3>Reading Part 1, Test ${n}</h3>
-      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} XP. Xohlasangiz qayta ishlashingiz mumkin.`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} XP olasiz.`}</p>
+      <p class="muted">${s.done?`Bajarilgan: o‘qish ${s.score}/6, ${s.xp} km. Xohlasangiz qayta ishlashingiz mumkin.`:`Matnni o‘qing, bo‘sh joylarni to‘ldiring, so‘ng A–E mashqlarini bajaring. Tugatsangiz ${bxp(p,0)}–${bxp(p,6)} km olasiz.`}</p>
       <div class="shb"><a class="btn red big block" href="#/me/b/${n}" id="shGo">${s.done?'Qayta ishlash':'Boshlash'}</a></div>`}
   else{const ex=isExam(s.l),er=ex?examRes(s.l):null,inf=er?resText(er):s.info;
     body=`<div class="shk">${ex?'Mock test · bitta o‘tirishda':`${i+1}-bosqich / ${t.total}`}</div><h3>${esc(s.t)}</h3>
-      <p class="muted">${s.done?'Bu bosqich bajarilgan.'+(inf?' Natija: '+esc(inf)+'.':''):ex?`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} XP va sertifikat olasiz.`:grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${t.xpEach} XP olasiz.`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} XP olasiz.`}</p>
+      <p class="muted">${s.done?'Bu bosqich bajarilgan.'+(inf?' Natija: '+esc(inf)+'.':''):ex?`Barcha qismlar bitta testda, vaqt to‘xtamaydi. Testni yakunlab, natija sahifasida “Bajardim”ni bossangiz ${t.xpEach} km va sertifikat olasiz.`:grLesson(s.l)?`Darsni oching va oxirigacha o‘qing: oxirida “Bajardim” tugmasi chiqadi. ${t.xpEach} km olasiz.`:ownPage(s.l)?`Mashqni oching va oxirigacha bajaring: javoblar tekshirilgach “Bajardim” tugmasi chiqadi. ${t.xpEach} km olasiz.`:`Topshiriqni bajaring va “Bajardim” ni bosing. ${t.xpEach} km olasiz.`}</p>
       <div class="shb">${s.l?`<a class="btn ${s.done?'ghost':'red'} big block" href="${esc(stepHref(s.l,t.aid,i))}" ${ownPage(s.l)?'':'target="_blank" rel="noopener"'} id="shOpen">${ex?(s.done||er?'Natijani ko‘rish':'Testni ochish'):'Ochish'}</a>`:''}
         ${s.done||ex||ownPage(s.l)?'':`<button class="btn ${s.l?'ghost':'red'} big block" id="shDone">Bajardim</button>`}</div>`}
   sh.innerHTML=`<div class="grab"></div>${body}<button class="btn ghost block" id="shClose">Yopish</button>`;
@@ -1518,7 +1651,7 @@ async function certificate(p,t){
   x.fillStyle='#141B2D';x.font=F(800,58);x.fillText(`“${t.title}”`,W/2,950);
   const ex=!t.booster&&t.total===1&&isExam(t.steps[0].l);const inf=ex?(resText(examRes(t.steps[0].l))||t.steps[0].info||''):'';const ip=inf.split(' · ');
   x.fillStyle='#5A6378';x.font=F(500,44);x.fillText(ex?'sinov imtihonini to‘liq topshirgani uchun beriladi.':'dasturini to‘liq tugatgani uchun beriladi.',W/2,1020);
-  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} XP`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.total*t.xpEach} XP`];
+  const stats=t.booster?[`${BOOSTER_TESTS} test`,`O‘qish aniqligi ${st.acc||0}%`,`${t.steps.reduce((a,b)=>a+(b.xp||0),0)} km`]:ex&&ip.length===3?[`To‘g‘ri javoblar: ${ip[0]}`,ip[1],/^[ABC]\d$/.test(ip[2])?ip[2]+' daraja':ip[2]]:[`${t.total} bosqich`,`${t.total*t.xpEach} km`];
   x.fillStyle='#141B2D';x.font=F(700,40);x.fillText(stats.join('   ·   '),W/2,1105);
   x.textAlign='left';x.fillStyle='#141B2D';x.font=F(800,44);x.fillText("A'zamjon Toxirov",150,1250);
   x.fillStyle='#5A6378';x.font=F(500,34);x.fillText('C1 o‘qituvchi, EDUNEST Academy',150,1298);
@@ -1572,7 +1705,7 @@ async function teacherHome(tab){
       <div class="card kpi"><div class="l">O‘quvchilar</div><div class="v">${st.length}</div><div class="muted ks">${tGroups().map(g=>g+' '+st.filter(r=>r.s.group===g).length).join(', ')}</div></div>
       <div class="card kpi ${G3?'hide':''}"><div class="l">Mehmonlar</div><div class="v">${gu.length}</div><div class="muted ks">${gu.filter(r=>r.s.joined&&new Date(r.s.joined).getTime()>week).length} ta shu hafta</div></div>
       <div class="card kpi"><div class="l">Bugun kirganlar</div><div class="v">${st.filter(r=>r.ac.today).length}</div><div class="muted ks">shu hafta ${st.filter(r=>r.ac.d7>0).length} o‘quvchi</div></div>
-      <div class="card kpi"><div class="l">Jami XP</div><div class="v">${rows.reduce((s,r)=>s+r.xp,0)}</div><div class="muted ks">hamma o‘quvchilar</div></div>
+      <div class="card kpi"><div class="l">Jami km</div><div class="v">${rows.reduce((s,r)=>s+r.xp,0)}</div><div class="muted ks">hamma o‘quvchilar</div></div>
     </div>
     <div class="ttabs">${TTABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-t="${k}">${l}${k==='guests'?` <b>${gu.length}</b>`:k==='assign'?` <b>${TD.assignments.filter(a=>!a.hidden).length+(G3?0:1)}</b>`:k==='photos'&&TD.phw?` <b>${TD.phw}</b>`:''}</button>`).join('')}
       <div style="flex:1"></div><button class="btn ghost" id="tRef">Yangilash</button></div>
@@ -1657,7 +1790,7 @@ function tList(rows,guests){
       <input type="checkbox" class="rs-ck" data-ck="${esc(x.s.id)}" ${sel.has(x.s.id)?'checked':''} aria-label="${esc(x.s.name)} ni tanlash">
       <div class="sav avw">${avHTML((TD.av||{})[x.s.id],x.s.name,frOf((TD.fr||{})[x.s.id],x.xp),'sm',(TD.ph||{})[x.s.id])}</div>
       <div class="sn"><b>${esc(x.s.name)}${isNewS(x.s)?'<span class="rs-new">YANGI</span>':''}</b><small>${guests?(x.s.joined?'kelgan: '+new Date(x.s.joined).toLocaleDateString('en-GB'):'mehmon'):`ID ${esc(x.s.id)}, ${esc(x.s.group)}, ${x.s.hasPin?'parol bor':x.s.tg?'Telegram':'<span class="nopin">hali kirmagan</span>'}${x.s.tgu?', '+esc(x.s.tgu):x.s.tg?', Telegram ✓':''}`}</small></div>
-      <div class="sp2"><b>${x.xp} XP</b><small>${x.rank?x.rank+'-o‘rin':''}</small></div>
+      <div class="sp2"><b>${x.xp} km</b><small>${x.rank?x.rank+'-o‘rin':''}</small></div>
       <div class="sp2 ${G3?'hide':''}"><b>${x.done}/${BOOSTER_TESTS}</b><div class="minibar"><b style="width:${x.done/BOOSTER_TESTS*100}%"></b></div><small>Booster</small></div>
       <div class="sp2"><b>${x.sdone}/${x.stot}</b><small>bosqichlar</small></div>
       ${guests?'':`<div class="sp2 sact"><b><span class="${x.ac.today?'tdy':''}" title="ketma-ket kunlar">🔥 ${x.ac.cur}</span> · ${x.ac.d7}/7 kun</b><small>${x.ac.last?esc(agoUz(x.ac.last)):'hali kirmagan'}${x.rs.n?` · <span class="pc ${pcCls(x.rs.acc)}">${x.rs.acc}%</span> (${x.rs.n})`:''}</small></div>`}
@@ -1672,7 +1805,7 @@ function tList(rows,guests){
   };
   $('#tBody').innerHTML=`${guests||!TD.phw?'':`<a class="phline" href="#/teacher/photos">📷 ${TD.phw} ta yangi rasm <span>Ko‘rish →</span></a>`}${guests?'':'<div class="rs-chips" id="rsChips"></div>'}<div class="tfil">
     <input id="tQ" placeholder="Ism, ID yoki telefon" value="${esc(f.q)}" aria-label="Qidirish">
-    <select id="tS" aria-label="Tartib"><option value="xp">XP bo‘yicha</option><option value="name" ${f.sort==='name'?'selected':''}>Ism bo‘yicha</option><option value="new" ${f.sort==='new'?'selected':''}>Yangi qo‘shilganlar</option><option value="done" ${f.sort==='done'?'selected':''}>Booster bo‘yicha</option><option value="last" ${f.sort==='last'?'selected':''}>Oxirgi faollik</option><option value="act" ${f.sort==='act'?'selected':''}>Eng faollar (7 kun)</option><option value="acc" ${f.sort==='acc'?'selected':''}>O‘rtacha natija</option><option value="lazy" ${f.sort==='lazy'?'selected':''}>Uzoq kirmaganlar</option></select>
+    <select id="tS" aria-label="Tartib"><option value="xp">km bo‘yicha</option><option value="name" ${f.sort==='name'?'selected':''}>Ism bo‘yicha</option><option value="new" ${f.sort==='new'?'selected':''}>Yangi qo‘shilganlar</option><option value="done" ${f.sort==='done'?'selected':''}>Booster bo‘yicha</option><option value="last" ${f.sort==='last'?'selected':''}>Oxirgi faollik</option><option value="act" ${f.sort==='act'?'selected':''}>Eng faollar (7 kun)</option><option value="acc" ${f.sort==='acc'?'selected':''}>O‘rtacha natija</option><option value="lazy" ${f.sort==='lazy'?'selected':''}>Uzoq kirmaganlar</option></select>
     ${guests?'':'<button class="btn red" id="tImp">+ O‘quvchi qo‘shish</button>'}
   </div><div id="tTbl" class="slist"></div><div class="rs-bulk" id="rsBulk" hidden></div>`;
   $('#tQ').oninput=e=>{f.q=e.target.value;draw()};$('#tS').onchange=e=>{f.sort=e.target.value;draw()};
@@ -1796,7 +1929,7 @@ function tLeague(){
   ui.lg=ui.lg||{g:GROUPS.find(g=>TD.roster.some(s=>s.group===g))||'SHARKS'};const L=ui.lg;
   const groups=GROUPS.filter(g=>TD.roster.some(s=>s.group===g));const rows=groupRank(L.g);
   $('#tBody').innerHTML=`<div class="mkbar"><div class="seg">${groups.map(g=>`<button class="${g===L.g?'on':''}" data-lg="${g}">${g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div></div>
-    <div class="card lgtab"><table><thead><tr><th>O‘rin</th><th>O‘quvchi</th>${G3?'':'<th>Booster</th>'}<th>Topshiriqlar</th><th>Seriya sovg‘asi</th><th>Jami XP</th></tr></thead>
+    <div class="card lgtab"><table><thead><tr><th>O‘rin</th><th>O‘quvchi</th>${G3?'':'<th>Booster</th>'}<th>Topshiriqlar</th><th>Seriya sovg‘asi</th><th>Jami km</th></tr></thead>
     <tbody>${rows.map(r=>`<tr><td><b>${r.r}</b></td><td><button class="lnk" data-s="${esc(r.s.id)}">${esc(r.s.name)}</button></td>${G3?'':`<td>${r.o.B}<small> / ${r.o.bn} test</small></td>`}<td>${r.o.A}<small> / ${r.o.an} bosqich</small></td><td>${r.o.G||0}<small> · eng uzun ${actT(r.s.id).best} kun</small></td><td><b>${r.o.T}</b></td></tr>`).join('')}</tbody></table></div>`;
   document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{L.g=b.dataset.lg;tLeague()});
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go('#/teacher/s/'+encodeURIComponent(b.dataset.s)));
@@ -1818,7 +1951,7 @@ function tAssign(){
     <div class="field"><label>Kimlarga e’lon qilinsin</label><div class="gchips">${[...GROUPS.filter(g=>g!=='GUEST'),'ALL'].map(g=>`<button class="lgchip gchip ${g==='ALL'?'':'on'}" data-lg="${g}">${g==='ALL'?'Hammaga (mehmonlar ham)':g}</button>`).join('')}</div></div>
     <div class="liblist">${LIB.map((c,i)=>{const a=pub(c),cv=COVERS[c.cover]||{c1:'#141B2D',c2:'#E3101F'};return `<div class="libitem ${a?'on':''}">
       <span class="libsw" style="--c1:${cv.c1};--c2:${cv.c2}">${c.steps.length}</span>
-      <div class="libtx"><b>${esc(c.title)}</b><small>${c.steps.length} bosqich · har biri ${c.xp} XP · ${esc(c.note)}</small><a class="liblink" href="${esc(c.steps.length>1?docHome(c.steps[0].l):c.steps[0].l)}" target="_blank" rel="noopener">Ko‘rib chiqish →</a></div>
+      <div class="libtx"><b>${esc(c.title)}</b><small>${c.steps.length} bosqich · har biri ${c.xp} km · ${esc(c.note)}</small><a class="liblink" href="${esc(c.steps.length>1?docHome(c.steps[0].l):c.steps[0].l)}" target="_blank" rel="noopener">Ko‘rib chiqish →</a></div>
       ${a?`<span class="tag ok">${a.hidden?'E’lon qilingan (yashirilgan)':'✓ E’lon qilingan'}</span>`:`<button class="btn red libpub" data-lib="${i}">E’lon qilish</button>`}</div>`}).join('')}</div>
     ${LIB.some(c=>!pub(c))?`<button class="btn ghost" id="libAll" style="margin-top:12px">Hammasini e’lon qilish</button>`:''}
   </div>`;
@@ -1832,7 +1965,7 @@ function tAssign(){
     <div class="field"><label>Bosqichlar</label><div id="stList">${ui.steps.map((s,i)=>stepRow(i,s)).join('')}</div>
       <button class="btn ghost" id="stAdd" style="margin-top:8px">+ Bosqich qo‘shish</button></div>
     <div class="agrid">
-      <div class="field"><label for="aX">Har bir bosqich uchun XP</label><input id="aX" type="number" min="1" max="100" value="10" inputmode="numeric"></div>
+      <div class="field"><label for="aX">Har bir bosqich uchun km</label><input id="aX" type="number" min="1" max="100" value="10" inputmode="numeric"></div>
       <div class="field"><label>Kimlarga</label><div class="gchips">${['ALL',...GROUPS].map(g=>`<button class="gchip ${g==='ALL'?'on':''}" data-g="${g}">${g==='ALL'?'Hammaga':g==='GUEST'?'Mehmonlar':g}</button>`).join('')}</div></div>
     </div>
     <div class="field"><label>Banner</label><div class="cvchips">${Object.entries(COVERS).filter(([k])=>k!=='booster'&&(G3?!/^(rp|wr|ai)/.test(k):!/^(u\d|rc)/.test(k))).map(([k,c],j)=>`<button class="cvchip ${j?'':'on'}" data-cv="${k}" style="--c1:${c.c1};--c2:${c.c2}">${c.l}</button>`).join('')}</div></div>
@@ -1840,11 +1973,11 @@ function tAssign(){
   </div>
   `,listHTML=`<h2 class="sech">Barcha topshiriqlar</h2>
   <div class="alist">
-    <div class="card asg main ${G3?'hide':''}"><div class="aic">📖</div><div class="atx"><div class="at">Reading Part 1 Booster</div><div class="as">30 bosqich, har doim hammaga ko‘rinadi. XP avtomatik.</div>
+    <div class="card asg main ${G3?'hide':''}"><div class="aic">📖</div><div class="atx"><div class="at">Reading Part 1 Booster</div><div class="as">30 bosqich, har doim hammaga ko‘rinadi. km avtomatik.</div>
       <div><span class="tag ok">${bRows.filter(x=>x.done>=BOOSTER_TESTS).length}/${bRows.length} tugatdi</span> <span class="tag">${bRows.filter(x=>x.done).length} boshladi</span></div></div></div>
     ${TD.assignments.slice().reverse().map(a=>{const c=cnt(a);return `<div class="card asg ${a.hidden?'hid':''}">
     <div class="aic">${a.hidden?'🙈':'🗺️'}</div>
-    <div class="atx"><div class="at">${esc(a.title)}</div><div class="as">${a.steps.length} bosqich, har biri ${a.xp} XP, ${esc(a.groups==='ALL'?'hammaga':a.groups)}${a.note?', '+esc(a.note):''}</div>
+    <div class="atx"><div class="at">${esc(a.title)}</div><div class="as">${a.steps.length} bosqich, har biri ${a.xp} km, ${esc(a.groups==='ALL'?'hammaga':a.groups)}${a.note?', '+esc(a.note):''}</div>
       <div><span class="tag ok">${c.fin}/${c.tot} tugatdi</span> <span class="tag">${c.st} boshladi</span></div></div>
     <div class="abtns"><button class="btn ghost" data-hide="${a.aid}" data-h="${a.hidden?0:1}">${a.hidden?'Ko‘rsatish':'Yashirish'}</button><button class="btn ghost" data-del="${a.aid}" aria-label="O‘chirish">🗑</button></div>
   </div>`}).join('')}</div>`;
@@ -1883,7 +2016,7 @@ function tAssign(){
     try{const j=await cpost({action:'addAssign',key:U.pass,title:t,note:$('#aN').value.trim(),steps,xp:+$('#aX').value||10,groups:g,cover});if(!j.ok)throw 0;
       ui.steps=null;ui.asec='pub';toast('E’lon qilindi');TD=null;await loadT();teacherHome('assign')}catch(e){toast('E’lon qilinmadi. Qayta urining.');$('#aAdd').disabled=false;$('#aAdd').textContent='E’lon qilish'}};
   document.querySelectorAll('[data-hide]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await cpost({action:'editAssign',key:U.pass,aid:b.dataset.hide,hidden:b.dataset.h==='1'});TD=null;await loadT();teacherHome('assign')}catch(e){toast('Xatolik')}});
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>modal('<h3>Topshiriqni o‘chirasizmi?</h3><p class="muted" style="margin-top:6px">O‘quvchilar uni boshqa ko‘rmaydi va bu topshiriq uchun olingan XP hisobdan chiqadi.</p>',
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>modal('<h3>Topshiriqni o‘chirasizmi?</h3><p class="muted" style="margin-top:6px">O‘quvchilar uni boshqa ko‘rmaydi va bu topshiriq uchun olingan km hisobdan chiqadi.</p>',
     [{t:'Bekor qilish'},{t:'O‘chirish',cls:'red',f:async()=>{try{await cpost({action:'editAssign',key:U.pass,aid:b.dataset.del,remove:true});TD=null;await loadT();teacherHome('assign')}catch(e){toast('Xatolik')}}}]));
 }
 /* ---------- monitoring (Multi-Level, 25.11.2026): what each student does, every checked result with every answer ---------- */
@@ -1914,7 +2047,7 @@ function tStuAct(j){const a=actOf(j),R=j.res||[],avg=R.length?Math.round(R.reduc
     <div class="card"><b>${a.total}</b><span>jami faol kun</span></div>
     <div class="card"><b>${R.length}</b><span>tekshirilgan mashq</span></div>
     <div class="card"><b>${avg==null?'–':avg+'<small>%</small>'}</b><span>o‘rtacha natija</span></div>
-    <div class="card"><b>${(j.xp&&j.xp.G)||0}</b><span>seriya sovg‘a XP</span></div></div>
+    <div class="card"><b>${(j.xp&&j.xp.G)||0}</b><span>seriya sovg‘a km</span></div></div>
   ${acc.length?`<div class="card pfc"><h3>Natijalar chizig‘i <small>oxirgi ${acc.length} ta, foizda</small></h3><div class="cwrap" style="--cc:#E3101F">${lineChart(acc,{min:0,max:100,unit:'%',grid:[0,50,100],label:'Natijalar'})}</div></div>`:''}
   ${ex.length?`<div class="card pfc"><h3>Mock testlar <small>ball, 75 dan</small></h3><div class="cwrap" style="--cc:#159947">${lineChart(ex,{min:0,max:75,grid:[0,38,75],bands:[[38,'B1'],[51,'B2'],[65,'C1']],label:'Mock testlar'})}</div></div>`:''}
   ${skills.length?`<div class="card pfc"><h3>Ko‘nikmalar <small>o‘rtacha foiz</small></h3><div class="skl">${skills.map(([k,v,n])=>`<div class="skr"><span>${esc(k)}<small>${n} ta</small></span><div class="skb"><b class="${pcCls(v)}" style="width:${Math.max(3,v)}%"></b></div><em>${v}%</em></div>`).join('')}</div></div>`:''}
@@ -2168,7 +2301,7 @@ async function teacherStudent(id){
   const r=TD.roster.find(x=>x.id===id)||{};const rk=myRank(j);const T=tracks(j);const st=bstats(j.booster);
   view().innerHTML=`<div class="wrap st anim">
     <div class="st-hello">${avHTML(j.av,j.student.name,frOf(j.fr,j.xp.T),'md',j.ph&&j.ph.c)}<div><h1>${esc(j.student.name)}</h1>
-      <div class="st-meta"><span>ID ${esc(j.student.id)}</span><span>${esc(j.student.group)}</span><span>${j.xp.T} XP</span>${rk?`<span>${rk.me.r}-o‘rin</span>`:''}</div></div>
+      <div class="st-meta"><span>ID ${esc(j.student.id)}</span><span>${esc(j.student.group)}</span><span>${j.xp.T} km</span>${rk?`<span>${rk.me.r}-o‘rin</span>`:''}</div></div>
       ${r.phone&&r.phone.length===9?`<a class="btn ghost call" href="${tel(r.phone)}">📞<span>${phoneNice(r.phone)}</span></a>`:''}
       ${r.tgu?`<a class="btn ghost tgb" href="https://t.me/${esc(r.tgu.slice(1))}" target="_blank" rel="noopener">${TGI}<span>${esc(r.tgu)}</span></a>`:''}
       ${r.tg?`<button class="btn ghost" id="tgUn">Telegramni uzish</button>`:''}
@@ -2370,7 +2503,7 @@ function bxFinal(t,fresh,gained){
   const d=bxS().tests[t.id]||{},r=d.res,k=d.kwt||{},x=k.extra;ui.bxVis=null;const nx=t.id<BOOSTER_TESTS?t.id+1:null;
   view().innerHTML=`<div class="wrap bx anim">
     <div class="bx-win ${fresh?'fresh':''}"><div class="bx-trophy">🏆</div><div><small>Test ${t.id} · ${esc(t.title)}</small><h1>${fresh?'Test yakunlandi!':'Bu test bajarilgan'}</h1>
-      <p>${r?`O‘qish: <b>${r.score}/6</b> · vaqt ${bxFmt(r.time)}`:''}${gained?` · <b class="xp">+${gained} XP</b>`:''}</p></div></div>
+      <p>${r?`O‘qish: <b>${r.score}/6</b> · vaqt ${bxFmt(r.time)}`:''}${gained?` · <b class="xp">+${gained} km</b>`:''}</p></div></div>
     <div class="bx-sum"><div><b>${k.tFirst||0}/${k.tTotal||8}</b><span>B · Kalit so‘zlar (1-urinish)</span></div>${x?`<div><b>${x.c}/${x.cT}</b><span>C · Bo‘sh joy turi</span></div><div><b>${x.d}/${x.dT}</b><span>D · Juftliklar</span></div><div><b>${x.e}/${x.eT}</b><span>E · Qisqa mazmun</span></div>`:''}</div>
     <div class="card sec"><h3>Mening kalit so‘zlar jadvalim</h3><p class="muted">Bu jadvalni lug‘at daftaringizga ko‘chiring.</p>
       <div class="bx-tw"><table class="bx-tbl"><thead><tr><th>#</th><th>Matnda</th><th>Ma’nosi yaqin</th><th>O‘zbekcha</th></tr></thead><tbody>${(t.table||[]).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td class="u">${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></div>
