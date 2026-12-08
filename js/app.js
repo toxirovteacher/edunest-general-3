@@ -603,7 +603,7 @@ function tracks(p){
 }
 
 /* ================= STUDENT ================= */
-const STABS=[['home','Topshiriqlar',IC.map],['liga','Reyting',IC.cup],['profil','Profil','<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>']];
+const STABS=[['home','Topshiriqlar',IC.map],['tahlil','Tahlil','<svg viewBox="0 0 24 24"><path d="M4 20v-8M10 20V5M16 20v-5M21.5 20h-19"/></svg>'],['liga','Reyting',IC.cup],['profil','Profil','<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>']];
 const meQ=()=>({action:'me',id:U.id,t:U.t,v:'ml',site:G3?'g3':'ml'});   /* v=ml: the server counts today as a day on the platform (General English 3 too, since 26.11.2026); site: see studentLogin (api v16) */
 let lastFetch=0;
 async function me(h){
@@ -618,7 +618,8 @@ async function me(h){
     G3L.mount($('#darsBox'),k,{mode:'student',after:()=>nx?`<div class="ls-end"><p><b>Endi darslikdagi mashq:</b> ${esc(nx.title)} · ${nx.cur+1}-bosqich / ${nx.total}. U yerda natija ustozga yuboriladi.</p><div class="ls-row"><a class="ls-btn" href="#/me/a/${encodeURIComponent(nx.aid)}">Topshiriqqa o‘tish →</a></div></div>`
       :`<div class="ls-end"><div class="ls-row"><a class="ls-btn" href="#/me">Topshiriqlarga qaytish</a></div></div>`});return}
   if(h[1]==='a'&&h[3]==='done'&&h[4]!=null){ui.pendingDone={aid:decodeURIComponent(h[2]),i:+h[4]};history.replaceState(null,'','#/me/a/'+h[2]);h=h.slice(0,3)}
-  const tab=h[1]==='liga'?'liga':h[1]==='profil'?'profil':h[1]==='a'&&h[2]?'map':'home';ui.stab=tab;ui.aid=h[2]&&decodeURIComponent(h[2]);
+  const tab=h[1]==='liga'?'liga':h[1]==='profil'?'profil':h[1]==='tahlil'?'tahlil':h[1]==='a'&&h[2]?'map':'home';ui.stab=tab;ui.aid=h[2]&&decodeURIComponent(h[2]);
+  ui.tlSkill=tab==='tahlil'?(h[2]||''):'';   /* 09.12.2026: #/me/tahlil/<skill> scrolls to that skill */
   document.body.classList.add('st-mode');setBack(tab==='map'?'#/me':null,'Topshiriqlar');
   if(!P){try{P=JSON.parse(store(ST+'p:'+U.id)||'null')}catch(e){}}
   if(P&&!P.xp)P=null;
@@ -629,7 +630,7 @@ async function me(h){
     else if(j&&!j.ok){if(j.error==='program'){logout(true);modal(progMsg(),[{t:'Yopish'}])}else{toast(U.guest?'Mehmon muddati tugadi. Qaytadan kiring.':'Qaytadan kiring');logout(true)}}}   /* 'program' (api v16): signed out of THIS site only (its own ST keys) */
   catch(e){ui.meErr=1;if(P&&location.hash.startsWith('#/me'))drawMe();if(!P)view().innerHTML=`<div class="wrap"><div class="card sec"><h3>Internet aloqasi yo‘q</h3><p class="muted">Aloqani tekshirib, qayta urinib ko‘ring.</p><button class="btn red big" onclick="lastFetch=0;route()">Qayta urinish</button></div></div>`}
 }
-function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':'three'}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}">${ic}<span>${l}</span></a>`).join('')}</nav>`}
+function stNav(tab){return `<nav class="stnav ${STABS.length===2?'two':STABS.length===3?'three':''}" aria-label="Bo‘limlar">${STABS.map(([k,l,ic])=>`<a href="#/me${k==='home'?'':'/'+k}" class="${k===tab||(tab==='map'&&k==='home')?'on':''}"${k===tab||(tab==='map'&&k==='home')?' aria-current="page"':''}>${ic}<span>${l}</span></a>`).join('')}</nav>`}
 function drawMe(){
   const tab=ui.stab;rulesSync(P);
   if(tab==='map'){const t=tracks(P).find(x=>x.aid===ui.aid);if(!t){go('#/me',true);return}view().innerHTML=mapHTML(P,t)+stNav(tab);bindMap(P,t);
@@ -637,7 +638,7 @@ function drawMe(){
       if(st&&!st.done&&!t.booster&&pd.i===t.cur){const pf=stepProof(st.l);if(!pf.ok)toast(pf.msg);else stepMark(P,t,pd.i,'done',pf.info)}
       else if(st&&st.done&&isExam(st.l)){const inf=resText(examRes(st.l));if(inf&&inf!==st.info){P.info=P.info||{};P.info[t.aid+':'+pd.i]=inf;store(ST+'p:'+U.id,JSON.stringify(P));cpost({action:'mark',id:U.id,t:U.t,aid:t.aid+':'+pd.i,status:'done',info:inf}).catch(()=>{})}}}return}
   if(tab!=='liga'){ui.lgX=null;ui.lgHtml=null}   /* 06.12.2026, Multi-Level's race: back on the Reyting, the runners start again */
-  const html=`<div class="wrap st anim${tab==='profil'?' stprof':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):homeHTML(P)}</div>`+stNav(tab);
+  const html=`<div class="wrap st anim${tab==='profil'?' stprof':tab==='tahlil'?' sttl':''}">${tab==='liga'?ligaHTML(P):tab==='profil'?profHTML(P):tab==='tahlil'?tahlilHTML(P):homeHTML(P)}</div>`+stNav(tab);
   const same=tab==='liga'&&ui.lgHtml===html&&!!$('.lgrc');   /* fresh data with the same numbers keeps the page (the race does not restart) */
   if(!same)view().innerHTML=html;ui.lgHtml=tab==='liga'?html:null;
   if(tab==='liga'&&!same)lgRun();
@@ -646,6 +647,7 @@ function drawMe(){
   const lrb=$('#lgRules');if(lrb)lrb.onclick=()=>{sfx('open');rulesPop(P)};   /* Reyting: the rules bar */
   if(tab==='liga'&&ui.toRules&&lrb){ui.toRules=0;setTimeout(()=>rulesPop(P),300)}
   if(tab==='profil')bindProf();
+  if(tab==='tahlil')bindTahlil();
   const pk=$('#pf2Ok'),pg=$('#pf2Go');if(pk||pg){const seen=()=>store(ST+'pf2:'+U.id,'1');   /* Profil 2.0 update card: once per student and phone */
     if(pk)pk.onclick=()=>{sfx('tap');seen();const c=pk.closest('.pf2new');if(c)c.remove()};if(pg)pg.addEventListener('click',seen)}
   giftCheck();rkCheck();
@@ -691,10 +693,10 @@ function stLevel(x){let i=0;while(i<LVS.length-1&&x>=LVS[i+1][0])i++;const c=LVS
 function homeHTML(p){
   const s=p.student,rk=myRank(p),T=tracks(p),lv=stLevel(p.xp.T);
   const all=T.reduce((a,t)=>a+t.total,0),dn=T.reduce((a,t)=>a+t.done,0),pc=all?Math.round(dn/all*100):0;
-  const nx=T.find(t=>t.done&&!t.finished)||T.find(t=>!t.finished);
+  const pk=nextPick(T,p),nx=pk?pk.t:null;   /* 09.12.2026 (Multi-Level V2): the started task worked on last, else the first new one */
   const nxHref=nx?(nx.booster?'#/me/b/'+((nx.cur==null?nx.done:nx.cur)+1):'#/me/a/'+encodeURIComponent(nx.aid)):'#/me/liga';
   const h=new Date().getHours(),hi=h<11?'Xayrli tong':h<17?'Salom':'Xayrli kech';
-  return `${todayHTML(p,T,nx,nxHref)}
+  return `${todayHTML(p,T,nx,nxHref,pk&&pk.why)}
   <section class="sth">
     <div class="sth-top"><a class="sthav" href="#/me/profil" aria-label="Profil">${avHTML(p.av,s.name,frOf(p.fr,p.xp.T),'md',p.ph&&p.ph.c)}</a><div><small>${hi},</small><h1>${esc(s.name.split(' ')[0])}</h1>
       <div class="st-meta">${s.type==='guest'?'<span>Mehmon</span><span>vaqtinchalik kirish</span>':`<span>ID ${esc(s.id)}</span><span>${esc(s.group)}</span>`}${(()=>{const a=actOf(p);return `<a class="stkc ${a.cur?'on':''}" href="#/me/profil">🔥 ${a.cur} kun</a>`})()}</div></div>
@@ -718,7 +720,7 @@ function homeHTML(p){
 const UNIT_OBJ={'5a':'Tenglik va farqni as … as va qiyosiy sifat bilan ifodalang.'};
 function unitOf(t){const l=(t.steps||[]).map(s=>s.l||'').join(' ');return /d=g3u5a\b/.test(l)?'5a':/d=g3u5b\b/.test(l)?'5b':''}
 function receiptOf(aid){const q=qGet().some(b=>b.action==='mark'&&b.aid===aid);return q?'local':'sent'}
-function todayHTML(p,T,nx,nxHref){
+function todayHTML(p,T,nx,nxHref,why){
   const err=ui.meErr?`<p class="td-err" role="status">⚠ Yangi ma’lumotni yuklab bo‘lmadi: oxirgi saqlangan holat ko‘rsatilyapti. <button class="lnk" onclick="lastFetch=0;route()">Qayta urinish</button></p>`:'';
   const pend=qGet().filter(b=>b.action==='mark').length;
   const rc=pend?`<p class="td-rc local" role="status">⏳ ${pend} ta bajarilgan bosqich qurilmada saqlandi, ustozga hali yetib bormadi. Internet qaytganda o‘zi yuboriladi. <button class="lnk" id="tdSend">Hozir yuborish</button></p>`:'';
@@ -728,15 +730,15 @@ function todayHTML(p,T,nx,nxHref){
   const prev=T.filter(t=>t.finished);
   const prevHTML=prev.length?`<details class="td-prev"><summary>Oldingi darslar (${prev.length})</summary><ul>${prev.map(t=>`<li><a href="#/me/a/${encodeURIComponent(t.aid)}">${esc(t.title)}</a> <small>✓ bajarilgan · ko‘rib chiqish</small></li>`).join('')}</ul></details>`:'';
   if(!nx)return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}</p><h2 id="tdH">Hamma topshiriqlar bajarildi ✓</h2>
-    <p class="muted">Yangi topshiriq chiqquncha bajarilganlarini ko‘rib chiqishingiz mumkin.</p>${rc}${err}${prevHTML}</section>`;
+    <p class="muted">Yangi topshiriq chiqquncha bajarilganlarini ko‘rib chiqishingiz mumkin.</p>${lastHTML(p)}${rc}${err}${prevHTML}</section>`;
   const u=unitOf(nx),st=nx.cur>=0?nx.steps[nx.cur]:null,obj=UNIT_OBJ[u];
   const due=nx.due&&!isNaN(new Date(nx.due))?new Date(nx.due).toLocaleDateString('en-GB'):'';
-  return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}</p>
+  return `<section class="td" aria-labelledby="tdH"><p class="td-k">Bugungi vazifa · ${grp}${WHY[why]?` <span class="dn-why">${WHY[why]}</span>`:''}</p>
     <h2 id="tdH">${esc(nx.title)}</h2>
     <ul class="td-meta"><li>${nx.done?'Davom etmoqda':'Yangi'}</li>${st?`<li>${nx.cur+1}-bosqich / ${nx.total}: ${esc(st.t)}</li>`:''}${due?`<li>Muddat: ${due}</li>`:''}</ul>
     ${obj?`<p class="td-obj"><b>Maqsad:</b> ${esc(obj)}</p>`:''}
     <div class="td-act"><a class="btn red big" href="${nxHref}">${nx.done?'Davom etish':'Boshlash'} <span aria-hidden="true">→</span></a>${u&&window.G3L&&G3L.LESSONS[u]?`<a class="btn ghost" href="#/me/dars/${u}">Avval qoidani ko‘rish (2 daqiqa)</a>`:''}</div>
-    ${rc}${err}${prevHTML}</section>`}
+    ${lastHTML(p)}${rc}${err}${prevHTML}</section>`}
 /* one assignment card (the same in the list and in the globe's panel) */
 function tcardHTML(t,i){return `<button class="tcard ${t.finished?'fin':''}" data-go="#/me/a/${esc(t.aid)}">
       ${coverHTML(t.cover,i,`<span class="tnum">${t.done}<small>/${t.total}</small></span>${t.finished?'<span class="tbadge">🏆 Tugatildi</span>':t.done?'<span class="tbadge">Davom etmoqda</span>':'<span class="tbadge">Yangi</span>'}`)}
@@ -749,6 +751,117 @@ function listHTML(p,T){
   return `${SECS.map(([k,l])=>[k,l,T.filter(t=>secOf(t)===k)]).filter(g=>g[2].length).map(([k,l,ts])=>`<h2 class="sech">${l}</h2>
   <div class="tgrid">${ts.map(t=>tcardHTML(t,T.indexOf(t))).join('')}</div>`).join('')}`;
 }
+
+/* ================= TAHLIL (from Multi-Level 28.11–06.12.2026; General English 3 since 09.12.2026, his "Yes, bring them") =================
+   Built only from the student's own data in the `me` answer: res (checked results), pat (when each step was finished), act (days on
+   the platform), the maps. General English 3 has no mocks and no AI checks. A result's skill comes from its exercise id: the book's
+   units (g3u1a …): g / wg / gb Grammatika, v / vb / wv Lug‘at, l Listening, r Reading, p / wp Talaffuz, x Gap tuzish, k Writing;
+   Revise & Check (g3rc…): g Grammatika, v Lug‘at, r1 Reading, r2 Listening; the grammar lessons (gr1 …) Grammatika; everything else
+   (Practical English, the lessons' own checks, Unit 4, the final test) is "Boshqa mashqlar". Nothing is made up: a number shows only
+   when there is data behind it, a trend only with enough results. */
+const TZO=5*36e5;   /* Tashkent = UTC+5 all year: the same days as the server's */
+const tday=ms=>new Date(ms+TZO).toISOString().slice(0,10);
+const SK=[['G','Grammatika'],['V','Lug‘at'],['R','Reading'],['L','Listening']];
+const SKN={G:'Grammatika',V:'Lug‘at',R:'Reading',L:'Listening',P:'Talaffuz',X:'Gap tuzish',K:'Writing',O:'Boshqa mashqlar'};
+const SKC={G:'#4C8DFF',V:'#D99A00',R:'#0EA5A4',L:'#8B5CF6'};
+const SKI={L:'<svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg>',
+  R:'<svg viewBox="0 0 24 24"><path d="M3 5.5c2.7-1.4 5.7-1.4 9 .6 3.3-2 6.3-2 9-.6v13c-2.7-1.4-5.7-1.4-9 .6-3.3-2-6.3-2-9-.6z"/><path d="M12 6.1v13"/></svg>',
+  G:'<svg viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6z"/><path d="M14 3.5V8h4.5M9 12.5h6.5M9 16h4.5"/></svg>',
+  V:'<svg viewBox="0 0 24 24"><path d="M3 18.5 7.5 5.5l4.5 13M4.8 14h5.4"/><circle cx="16.8" cy="15" r="3.3"/><path d="M20.1 11.2v7.3"/></svg>'};
+const SKXL={g:'G',wg:'G',gb:'G',v:'V',vb:'V',wv:'V',l:'L',r:'R',p:'P',wp:'P',x:'X',k:'K'};
+function sk4(r){const d=String(r.d||''),x=String(r.x||''),m=/^[a-z]+/.exec(x),k=m?m[0]:'';
+  if(/^g3u\d+[a-z]$/.test(d))return SKXL[k]||'O';
+  if(/^g3rc\d+$/.test(d))return k==='g'?'G':k==='v'?'V':x==='r1'?'R':x==='r2'?'L':'O';
+  if(r.k==='gr'&&!/^g3/.test(d))return 'G';
+  return 'O'}
+/* a map step's skill, from its link (grammar.html#d=g3u6b&x=g1) */
+function stepSk(l){const d=/[#&]d=([a-z0-9]+)/.exec(l||''),x=/[#&]x=([a-z0-9]+)/.exec(l||'');return d?sk4({d:d[1],x:x?x[1]:'',k:/grammar\.html/.test(l)?'gr':'ex'}):''}
+const avgOf=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):null;
+const trTxt=(v,u)=>v>0?'▲ +'+v+u:v<0?'▼ '+v+u:'= 0'+u;
+/* per skill: the checked exercises, oldest first */
+function skData(p){const out={};Object.keys(SKN).forEach(k=>out[k]={ex:[]});
+  (p.res||[]).slice().sort((a,b)=>a.at-b.at).forEach(r=>{if(!r.of)return;out[sk4(r)].ex.push(r)});
+  return out}
+/* one tile: the average of the last 10 checked exercises of that skill */
+function skSum(d){const e=d.ex;if(!e.length)return null;const pc=avgOf(e.slice(-10).map(pctOf));
+  return{big:pc,of:'%',sub:e.length+' ta mashq o‘rtachasi',pc,tr:e.length>=10?avgOf(e.slice(-5).map(pctOf))-avgOf(e.slice(-10,-5).map(pctOf)):null,tu:'%',tw:'oldingi 5 tadan',n:e.length}}
+function skTile(k,s){return `<a class="dsk-t${s?'':' none'}" href="#/me/tahlil/${k}" style="--sc:${SKC[k]}">
+    <span class="dsi" aria-hidden="true">${SKI[k]}</span><b class="dsk-n">${SKN[k]}</b>
+    ${s?`<strong>${s.big}<small>${s.of}</small></strong><span class="dsk-s">${esc(s.sub)}</span><span class="dsk-bar" aria-hidden="true"><i style="width:${Math.max(4,Math.min(100,s.pc))}%"></i></span>
+      ${s.tr!=null?`<span class="dsk-tr ${s.tr>0?'up':s.tr<0?'dn':''}">${trTxt(s.tr,s.tu)} <small>${s.tw}</small></span>`:''}`
+      :`<strong class="na">—</strong><span class="dsk-s">Hali natija yo‘q</span>`}</a>`}
+function skTiles(p){const d=skData(p);return SK.map(([k])=>skTile(k,skSum(d[k]))).join('')}
+function lastDone(p){   /* the newest finished thing: a checked result or a finished step */
+  let r=null;(p.res||[]).forEach(x=>{if(x.at&&(!r||x.at>r.at))r=x});
+  const A={};(p.assignments||[]).forEach(a=>A[a.aid]=a);const pt=p.pat||{};let s=null;
+  for(const k in pt){const[aid,i]=k.split(':'),a=A[aid],st=a&&a.steps&&a.steps[+i];if(st&&pt[k]&&(!s||pt[k]>s.at))s={t:st.t||('Bosqich '+(+i+1)),at:pt[k]}}
+  if(r&&(!s||r.at>=s.at))return{t:r.ti||'Mashq',sc:r.ok+'/'+r.of,at:r.at};
+  return s?{t:s.t,sc:'',at:s.at}:null}
+/* V2 (Multi-Level 06.12.2026): which task the home card offers, and why. 1) a started task (the one worked on last): "Qolgan joyingizdan";
+   2) the first teacher map not started yet: "Ustoz bergan". The same pick every time for the same data. */
+function nextPick(T,p){const open=T.filter(t=>!t.finished&&t.total);let best=null,bt=-1;
+  open.forEach(t=>{if(!t.done)return;const a=lastAct(p,t.aid);if(a>bt){bt=a;best=t}});
+  if(best)return{t:best,why:'res'};
+  return open.length?{t:open[0],why:'ust'}:null}
+const WHY={res:'Qolgan joyingizdan',ust:'Ustoz bergan'};
+const lastHTML=p=>{const ld=lastDone(p);return ld?`<p class="dn-last"><span aria-hidden="true">✓</span> Oxirgi natija: <b>${esc(ld.t)}</b>${ld.sc?' · '+esc(ld.sc):''} · ${agoUz(ld.at)}</p>`:''};
+/* this week (Monday to Sunday, Tashkent days) next to last week: days on the platform, checked results, finished steps, km from them */
+function weekHTML(p){const a=actOf(p),tn=dnum(a.now),mon=tn-(new Date(a.now+'T12:00:00Z').getUTCDay()+6)%7;
+  const inW=(d,w)=>{const n=dnum(d);return n>=mon-7*w&&n<=mon-7*w+6};
+  const A={};(p.assignments||[]).forEach(x=>A[x.aid]=x);
+  const cnt=w=>{const R=(p.res||[]).filter(r=>r.at&&inW(tday(r.at),w));let st=0,xp=0;const pt=p.pat||{};
+    for(const k in pt){const x=A[k.split(':')[0]];if(x&&pt[k]&&inW(tday(pt[k]),w)){st++;xp+=xsOf(p,k,x.xp||0)}}
+    return{days:a.days.filter(d=>inW(d,w)).length,ex:R.length,st,xp,min:Math.round(R.reduce((s,r)=>s+(r.sec||0),0)/60)}};
+  const c=cnt(0),l=cnt(1),had=a.days.some(d=>dnum(d)<mon);   /* "last week" only for a student who was here before this week */
+  const cmp=(x,y)=>had?`<small class="${x>y?'up':x<y?'dn':''}">o‘tgan hafta: ${y}</small>`:'';
+  let cells='';for(let i=0;i<7;i++){const n=mon+i,s=dstr(n),on=a.days.includes(s);cells+=`<span class="dw-d${on?' on':''}${n===tn?' tdy':''}${n>tn?' fu':''}"><i aria-hidden="true">${on?'✓':''}</i><small>${WD[(i+1)%7]}</small></span>`}
+  const nx=GIFTS.find(g=>a.best<g[0]),dd=n=>dstr(n).slice(8,10)+'.'+dstr(n).slice(5,7);
+  /* the weekly race (General English 3 since 06.12.2026): this week's place from the server's board; nothing without weekly numbers */
+  const rme=lgWeek(p)?lgRank(p.board||[],'w').find(r=>r.me):null;
+  const race=rme?`<a class="dw-r" href="#/me/liga"><span>🏁 Hafta poygasi: ${rme.p?`<b>${rme.p}-o‘rin</b> · ${(p.board||[]).length} kishi ichida`:'<b>start chizig‘idasiz</b> — birinchi kilometrni bosib o‘ting'}</span><i aria-hidden="true">→</i></a>`:'';
+  return `<section class="card dweek" aria-label="Bu hafta">
+    <div class="dw-h"><h2>Bu hafta</h2><small>${dd(mon)} – ${dd(mon+6)}</small></div>
+    <div class="dw-days" role="img" aria-label="Bu hafta ${c.days} kun platformaga kirdingiz">${cells}</div>
+    <div class="dw-n"><div><b>${c.days}<i>/7</i></b><span>kun faol</span>${cmp(c.days,l.days)}</div><div><b>${c.ex}</b><span>mashq tekshirildi</span>${cmp(c.ex,l.ex)}</div>
+      <div><b>${c.st}</b><span>bosqich bajarildi</span>${cmp(c.st,l.st)}</div><div><b>${c.xp}</b><span>${XU} topshiriqlardan</span>${cmp(c.xp,l.xp)}</div></div>
+    ${c.min?`<p class="dw-t">Tekshirilgan mashqlarda shu hafta <b>${c.min} daqiqa</b> ishladingiz.</p>`:''}
+    ${nx?`<p class="dw-g">🎁 Keyingi sovg‘a: <b>${nx[0]} kun ketma-ket</b> — yana ${Math.max(1,nx[0]-a.cur)} kun</p>`:''}${race}</section>`}
+/* "Xatolarim": every wrong answer in one place (mashq.html#xato). The numbers are from the student's last visit of that page (it keeps
+   a short summary on this phone); before the first visit the card only says what the page is. */
+const XICON='<svg viewBox="0 0 24 24"><path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19"/><path d="M9.5 7.5l4 4M13.5 7.5l-4 4"/></svg>';
+function xatoCard(){if(!U||U.role!=='student')return '';let s=null;try{s=JSON.parse(store(ST+'xato:s:'+U.id)||'null')}catch(e){}
+  const n=s?+s.due||0:null,rep=s?+s.rep||0:0;
+  return `<a class="card dxato" href="mashq.html#xato"><span class="dx-ic" aria-hidden="true">${XICON}</span><span class="dx-t"><b>Xatolarim</b><small>${n==null?'Darslik mashqlaridagi xatolaringiz bir joyda: savol, javobingiz va to‘g‘ri javob':n?`${n} ta xato takrorlashni kutmoqda${rep?' · '+rep+' tasi takroriy':''}`:'Hamma xatolar tuzatilgan 👏'}</small></span><span class="dx-go"><span>${n?'Ishlash':'Ochish'}</span><i aria-hidden="true">→</i></span></a>`}
+function sklHTML(p){return `<section class="dsk" aria-label="Ko‘nikmalarim"><div class="dsk-h"><h2>Ko‘nikmalarim</h2></div><div class="dsk-g" id="dskG">${skTiles(p)}</div></section>`}
+
+/* ---------- the "Tahlil" tab ---------- */
+const barHTML=pc=>`<span class="skb"><b class="${pcCls(pc)}" style="width:${Math.max(3,pc)}%"></b></span>`;
+/* V2 (Multi-Level 06.12.2026, his ChatGPT audit M2-03): the same material done again - its first attempt vs its latest one (the first
+   one is the one that counted for km; nothing here changes it) */
+function reTry(e){const g={};e.forEach(r=>{const key=r.k+'|'+r.d+'|'+(r.x==null?'':r.x);(g[key]=g[key]||[]).push(r)});
+  const L=Object.values(g).filter(a=>a.length>1);if(!L.length)return null;
+  return{n:L.length,f:avgOf(L.map(a=>pctOf(a[0]))),l:avgOf(L.map(a=>pctOf(a[a.length-1])))}}
+const rtHTML=rt=>rt?`<div class="tlr"><b>Qayta ishlangan ${rt.n} ta mashq</b><span>birinchi urinish <em>${rt.f}%</em> → oxirgi urinish <em class="${rt.l>rt.f?'up':rt.l<rt.f?'dn':''}">${rt.l}%</em></span><small>bir xil mashqning birinchi va oxirgi natijasi: o‘sishingiz shu.</small></div>`:'';
+/* the next thing to do for a skill: the first unfinished map that still has a step of that skill to do */
+const nextFor=(k,T)=>T.find(x=>!x.finished&&x.steps.some(s=>!s.done&&stepSk(s.l)===k));
+const tlNext=(k,T,why)=>{const t=nextFor(k,T);return t?`<p class="tl-next"><span>${why}</span><a class="btn red" href="#/me/a/${encodeURIComponent(t.aid)}">${esc(t.title)} <span aria-hidden="true">→</span></a></p>`:''};
+const tlHead=(k,sub)=>`<div class="tls-h"><span class="dsi" aria-hidden="true">${SKI[k]}</span><div><h2>${SKN[k]}</h2><small>${sub}</small></div></div>`;
+function tlSkillHTML(k,d,T){const e=d.ex,wrap=h=>`<section class="card tls" id="tl-${k}" style="--sc:${SKC[k]}">${h}</section>`;
+  const head=tlHead(k,`${e.length} ta tekshirilgan mashq`);
+  if(!e.length){const t=nextFor(k,T);return wrap(head+`<p class="muted tl-empty">Hali ${SKN[k]} natijasi yo‘q.${t?` <a href="#/me/a/${encodeURIComponent(t.aid)}">Boshlash: ${esc(t.title)} →</a>`:''}</p>`)}
+  const sparse=e.length<3,pc=avgOf(e.slice(-10).map(pctOf)),tr=e.length>=10?avgOf(e.slice(-5).map(pctOf))-avgOf(e.slice(-10,-5).map(pctOf)):null;
+  let h=head+(sparse?`<p class="tl-sparse"><b>Hali yetarli natija yo‘q.</b> Ishonchli xulosa uchun kamida 3 ta tekshirilgan mashq kerak: hozir ${e.length} ta.</p>`:'');
+  h+=`<div class="tlx"><span><b>Mashqlar</b><small>oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi${tr!=null?' · '+trTxt(tr,'%')+' oldingi 5 tadan':''}</small></span>${barHTML(pc)}<em>${pc}%</em></div>`;
+  if(e.length>1)h+=`<div class="cwrap" style="--cc:${SKC[k]}">${lineChart(e.slice(-20).map(r=>({l:dmY(r.at),v:pctOf(r),t:r.ok+'/'+r.of+' · '+pctOf(r)+'%'})),{min:0,max:100,unit:'%',grid:[0,50,100],label:SKN[k]+' natijalari'})}</div>`;
+  h+=rtHTML(reTry(e))+tlNext(k,T,sparse?'Natija to‘plash uchun:':'Keyingi qadam:');
+  return wrap(h)}
+function tahlilHTML(p){const d=skData(p),T=tracks(p);
+  const extra=['P','X','K','O'].map(k=>{const e=d[k].ex;if(!e.length)return '';const pc=avgOf(e.slice(-10).map(pctOf)),rt=reTry(e);
+    return `<div class="tlx"><span><b>${SKN[k]}</b><small>${e.length} ta tekshirilgan mashq · oxirgi ${Math.min(10,e.length)} tasining o‘rtachasi${rt?` · qayta ishlangan ${rt.n} ta: ${rt.f}% → ${rt.l}%`:''}</small></span>${barHTML(pc)}<em>${pc}%</em></div>`}).join('');
+  return `<h1 class="pgh">Tahlil</h1><p class="muted lgsub">Barcha raqamlar faqat sizning natijalaringizdan hisoblanadi.</p>${xatoCard()}${weekHTML(p)}${sklHTML(p)}
+    ${SK.map(([k])=>tlSkillHTML(k,d[k],T)).join('')}
+    ${extra?`<section class="card tls tlq"><div class="tls-h"><div><h2>Qo‘shimcha</h2><small>talaffuz, gap tuzish, writing va boshqa mashqlar</small></div></div>${extra}</section>`:''}`}
+function bindTahlil(){const k=ui.tlSkill;if(k){const el=$('#tl-'+k);if(el)setTimeout(()=>el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),60)}}
 
 /* ================= KNOWLEDGE GLOBE (Multi-Level, 25.11.2026) =================
    Feedback: the long list of sections made students forget what was at the top. Now every kind of task is a place on
@@ -2182,7 +2295,7 @@ async function tFeed(){
    Data: api v20 tjour (results without answers + steps + days, in a date range) and tmat (one test with every answer). Read only.
    Honest rules: the first attempt counts ("xatolar ustida" = redo of the wrong ones is never a first try); retries are shown apart;
    a student with no record shows "Hali urinmagan" / "Faollik yo‘q", never a 0. ---------- */
-const GA_V=[['grp','👥 Guruh'],['jur','📒 Jurnal'],['test','🎯 Test'],['feed','📰 Lenta']];
+const GA_V=[['grp','👥 Guruh'],['q','🚦 Navbat'],['jur','📒 Jurnal'],['test','🎯 Test'],['feed','📰 Lenta']];   /* 🚦 Navbat: 09.12.2026 */
 const GA_P=[['today','Bugun'],['week','Shu hafta'],['7','7 kun'],['30','30 kun'],['all','Hammasi'],['own','Sana']];
 const GA_ST={sub:['✅','Natija topshirdi'],open:['📂','Ochdi, natija yo‘q'],came:['👀','Faqat kirdi'],none:['💤','Faollik yo‘q']};
 const gaDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -2231,6 +2344,27 @@ async function tAct(){
     GAC={from,to,j,t:Date.now()}}
   if(ui.ga!==F||!$('#gaBody'))return;
   gaDraw(F,j)}
+/* 🚦 Navbat (from Multi-Level V2 06.12.2026, his ChatGPT audit M2-04; General English 3 since 09.12.2026, his "Yes, bring them"): one
+   group, one period, two lists with the reason for each name. Topshirmaganlar: no result in the period (what they did instead).
+   Yordam kerak: first tries averaging under 50% (at least 3), or the same material 3+ times still under 60%. General English 3 has no
+   mocks and no AI checks, so Multi-Level's mock rule and "Tekshiruv kutilmoqda" list are not here. No deadlines, no penalties. Read only. */
+const TQ={low:50,min:3,again:3,pass:60};
+function tqHelp(x){const w=[];
+  if(x.first.length>=TQ.min&&x.avg<TQ.low)w.push(`Birinchi urinishlar: ${x.first.length} ta, o‘rtacha <b>${x.avg}%</b> (chegara ${TQ.low}%)`);
+  const g={};x.res.forEach(r=>{(g[gaKey(r)]=g[gaKey(r)]||[]).push(r)});
+  Object.values(g).filter(a=>a.length>=TQ.again&&pctOf(a[a.length-1])<TQ.pass).forEach(a=>w.push(`«${esc(gaBase(a[0].ti))}» ${a.length} marta, oxirgisi <b>${gaPc(a[a.length-1])}</b> (chegara ${TQ.pass}%)`));
+  return w}
+function gaQueue(F,j,S0,S,head,who,lastTx){
+  const not=S0.filter(s=>S[s.id].state!=='sub').sort((a,b)=>S[b.id].last-S[a.id].last);
+  const help=S0.map(s=>[s,tqHelp(S[s.id])]).filter(([,w])=>w.length).sort((a,b)=>b[1].length-a[1].length);
+  const sec=(id,ic,t,n,rule,body)=>`<section class="card tq" id="${id}"><div class="tqh"><h3>${ic} ${t} <b>${n}</b></h3><p class="muted tqr">${rule}</p></div>${body}</section>`;
+  return head+`<div class="tqg">`+
+    sec('tqNot','📭','Topshirmaganlar',not.length,'Shu davrda birorta natija yubormagan o‘quvchilar. Muddat va jarima yo‘q: faqat kim yordamga muhtojligini ko‘rish uchun.',
+      not.length?`<ul class="tql">${not.map(s=>{const x=S[s.id],[ic,lb]=GA_ST[x.state];return `<li>${who(s)}<span class="tqw">${ic} ${lb}<small>Oxirgi faollik: ${lastTx(x.last)}${x.op||x.dn?` · ${x.op} bosqich ochdi`:''}</small></span></li>`}).join('')}</ul>`
+        :'<p class="muted tqe">Hamma shu davrda natija yubordi.</p>')+
+    sec('tqHelp','🆘','Yordam kerak',help.length,`Birinchi urinishlar o‘rtachasi ${TQ.low}% dan past (kamida ${TQ.min} ta) yoki bir mashq ${TQ.again}+ marta ishlanib, oxirgisi ${TQ.pass}% dan past.`,
+      help.length?`<ul class="tql">${help.map(([s,w])=>`<li>${who(s)}<span class="tqw">${w.map(x=>`<small>${x}</small>`).join('')}</span></li>`).join('')}</ul>`
+        :'<p class="muted tqe">Bu davrda hech kim bu chegaralardan pastga tushmadi.</p>')+`</div>`}
 function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=gaStats(j,ids),T=gaTests(j,ids);
   const per=j.from===j.to?j.from.split('-').reverse().join('.'):j.from.split('-').reverse().join('.')+' – '+j.to.split('-').reverse().join('.');
   const head=`<p class="muted gaper">${esc(F.g==='GUEST'?'Mehmonlar':F.g)} · ${per} · ${S0.length} o‘quvchi${j.full?' · <b>juda ko‘p natija: davrni qisqartiring</b>':''}</p>`;
@@ -2249,6 +2383,7 @@ function gaDraw(F,j){const box=$('#gaBody'),S0=gaStud(F),ids=S0.map(s=>s.id),S=g
           ${x.lastR?`<div class="garl">${resRow(x.lastR)}</div>`:''}
           ${x.res.length||x.op||x.dn?`<button class="btn ghost gaxp" data-gx="${esc(s.id)}" aria-expanded="${open}">${open?'Yopish ▴':'Shu davrda nima qildi ▾'}</button>`:''}
           ${open?gaHist(j,s.id):''}</div>`}).join('')||'<div class="card sec"><p class="muted">Bu tanlovda o‘quvchi yo‘q.</p></div>'}</div>`}
+  else if(F.v==='q')html=gaQueue(F,j,S0,S,head,who,lastTx);
   else{const TL=T,tk=TL.find(t=>t.key===F.tk)?F.tk:(TL[0]||{}).key||'';F.tk=tk;const t=TL.find(x=>x.key===tk);
     const sel=TL.length?`<div class="gats"><label for="gaT">${F.v==='jur'?'Test':'Test yoki mashq'}</label><select id="gaT">${TL.map(x=>`<option value="${esc(x.key)}" ${x.key===tk?'selected':''}>${esc(x.ti)} · ${x.who.size} o‘quvchi</option>`).join('')}</select></div>`:'';
     if(!TL.length)html=head+'<div class="card sec"><p class="muted">Bu davrda bu guruhdan tekshirilgan natija yo‘q.</p></div>';

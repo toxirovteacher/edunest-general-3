@@ -931,6 +931,253 @@ async function boot(){if(('speak' in H)||('ai' in H)){location.replace('./#/me')
   if(!SEC){menu();return}
   restore();render();
 }
+/* ---------- Xatolarim (from Multi-Level 30.11.2026; General English 3 since 09.12.2026, his "Yes, bring them"): mashq.html#xato ----------
+   General English 3: the book's exercises (grammar.html and mashq.html); the skills are the Tahlil tab's (js/app.js sk4). As on Multi-Level:
+   Every wrong answer from exercises, grammar sets, mocks and the Reading Booster, in one place and on any phone. The list comes from the
+   server (action myans: only the signed-in student's own checked answers), plus results still waiting to be sent from this phone. The
+   question itself comes from the material (the same encrypted .bin; the Booster from rb1.bin), loaded only when its group is opened.
+   A mistake is "Tuzatildi" when a later check of the same question was right, or when it was answered right in the practice here (kept
+   on this phone). A blank answer counts only in an attempt where at least half of the questions were answered. */
+const XB={G:[],docs:{},sk:'all',st:'due',open:{},run:null,first:true,off:0};
+const XLK=()=>ST+'xato:'+UID,XCK=()=>ST+'xato:c:'+UID,XSK=()=>ST+'xato:s:'+UID;
+const XSKN={G:'Grammatika',V:'Lug‘at',R:'Reading',L:'Listening',P:'Talaffuz',X:'Gap tuzish',K:'Writing',O:'Boshqa'},XSKC={G:'#4C8DFF',V:'#D99A00',R:'#0EA5A4',L:'#8B5CF6',P:'#E0457B',X:'#1E9A56',K:'#C2410C',O:'#5A6378'};
+const XSKI={G:'G',V:'V',R:'R',L:'L',P:'P',X:'S',K:'W',O:'•'},XSKO=['G','V','R','L','P','X','K','O'];
+/* = js/app.js sk4 (the Tahlil tab): the book's units by the exercise id, Revise & Check, the grammar topics; the rest is "Boshqa" */
+const XSKL={g:'G',wg:'G',gb:'G',v:'V',vb:'V',wv:'V',l:'L',r:'R',p:'P',wp:'P',x:'X',k:'K'};
+function xSkill(r){const d=String(r.d||''),x=String(r.x||''),m=/^[a-z]+/.exec(x),k=m?m[0]:'';
+  if(/^g3u\d+[a-z]$/.test(d))return XSKL[k]||'O';
+  if(/^g3rc\d+$/.test(d))return k==='g'?'G':k==='v'?'V':x==='r1'?'R':x==='r2'?'L':'O';
+  if(r.k==='gr'&&!/^g3/.test(d))return 'G';
+  return 'O'}
+function xLocal(){try{return JSON.parse(ls(XLK())||'{}')||{}}catch(e){return {}}}
+function xQueue(){let q=[];try{q=JSON.parse(ls(RQ)||'[]')||[]}catch(e){}   /* results not sent yet (no internet): they count too */
+  const tm=c=>{const t=parseInt(String(c||'').slice(0,-6),36);return t>16e11&&t<Date.now()+864e5?t:Date.now()};   /* cid starts with the time it was made */
+  return q.filter(b=>b&&Array.isArray(b.det)&&b.det.length&&['ex','gr','exam','bx'].includes(b.kind)).map(b=>({k:b.kind,d:String(b.doc||''),x:String(b.sec),ti:b.title||'',ok:+b.ok||0,of:+b.of||0,at:tm(b.cid),det:b.det}))}
+function xBuild(rows){
+  const all=rows.filter(r=>r&&r.d&&Array.isArray(r.det)&&r.det.length&&!(r.k==='exam'&&/^[WS]$/.test(r.x))).sort((a,b)=>a.at-b.at);
+  const L=xLocal(),M={};
+  all.forEach(r=>{const half=r.det.filter(x=>norm(x&&x[1])).length*2>=r.det.length;
+    r.det.forEach(x=>{if(!Array.isArray(x))return;const n=String(x[0]),key=r.k+'|'+r.d+'|'+r.x+'|'+n;let e=M[key];
+      if(+x[2]){if(e)e.lastOk=true;return}
+      if(!norm(x[1])&&!half)return;
+      if(!e)e=M[key]={key,k:r.k,d:r.d,x:String(r.x),n,wrong:0};
+      e.wrong++;e.lastOk=false;e.a=String(x[1]==null?'':x[1]);e.c=String(x[3]==null?'':x[3]);e.at=r.at;e.ti=r.ti;e.sk=xSkill(r)})});
+  const E=Object.values(M);E.forEach(e=>{const l=L[e.key];e.fixed=e.lastOk||!!(l&&l.at>e.at)});
+  const G={};E.forEach(e=>{const gk=e.k+'|'+e.d+'|'+e.x,g=G[gk]||(G[gk]={gk,k:e.k,d:e.d,x:e.x,ti:e.ti,sk:e.sk,at:0,E:[]});g.E.push(e);if(e.at>g.at){g.at=e.at;g.ti=e.ti}});
+  Object.values(G).forEach(g=>g.E.sort((a,b)=>(b.wrong-a.wrong)||(+a.n-+b.n)||String(a.n).localeCompare(String(b.n))));
+  XB.G=Object.values(G).sort((a,b)=>b.at-a.at);xSum()}
+function xSum(){const E=XB.G.flatMap(g=>g.E),due=E.filter(e=>!e.fixed);lset(XSK(),JSON.stringify({t:Date.now(),due:due.length,rep:due.filter(e=>e.wrong>1).length,fixed:E.length-due.length}))}
+const xTitle=g=>String(g.ti||g.d).replace(/( · (\d+-urinish|xatolar ustida|vaqt tugadi))+$/,'');
+function xDate(t){if(!t)return '';const d=new Date(t),n=new Date(),k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return k===0?'bugun':k===1?'kecha':String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')}
+const xIn=e=>XB.st==='fixed'?e.fixed:XB.st==='rep'?!e.fixed&&e.wrong>1:!e.fixed;
+const xSkOk=g=>XB.sk==='all'||g.sk===XB.sk,xDocOk=g=>!H.m||g.d===H.m;
+const xHasExam=d=>{try{const s=JSON.parse(ls(ST+'mashq:'+UID+':'+d+':exam')||'null');return !!(s&&s.r)}catch(e){return false}};
+/* the material: a promise per document (the Booster's tests are one file); the Listening Booster and Reading Part 2-5 Booster tests (lb.html: lb…, rb2-rb5) have their own format: their list shows the saved answers only */
+function xDoc(g){const id=g.k==='bx'?'#rb1':g.d;
+  if(!XB.docs[id])XB.docs[id]=(async()=>{if(g.k==='bx')return loadDoc('rb1');   /* the Booster's tests: encrypted rb1.bin since 01.12.2026 (before: a plain rb1.json) */
+    if(/^[lr]b\d/.test(g.d)||!/^[a-z0-9-]+$/.test(g.d))return null;return loadDoc(g.d)})().catch(e=>{delete XB.docs[id];throw e});
+  return XB.docs[id]}
+/* one question, from the material: t = opt (buttons) / sel (a list) / gap (one box) / gaps (several boxes, grammar) / none (only shown) */
+function xGapCtx(x,n){let t=String(x||'');const re=new RegExp('\\{\\{'+n+'(?::[^}]*)?\\}\\}');
+  if(t.length>280){const ps=t.match(/[^.!?\n]+[.!?]*\s*/g)||[t],i=ps.findIndex(p=>re.test(p));if(i>=0)t=(i>0?'… ':'')+ps[i].trim()+(i<ps.length-1?' …':'')}
+  return rich(t).replace(/\n/g,'<br>').replace(/\{\{(\d+)(?::[^}]*)?\}\}/g,(m,k)=>k===String(n)?'<span class="xc-gap" aria-label="bo‘sh joy">____</span>':'…')}
+/* the whole text a question is about (30.11.2026 afternoon, his "some of the question's answer is not in the text"): Reading Part 1
+   ("use a word which is somewhere in the rest of the text"), Parts 4–5 (questions about a passage), the texts A–H of the Part 2 B1
+   pack, a word box, a Booster text. Read-only: every gap is a numbered blank, this question's gap is red. With ev (after checking,
+   and in the list) the right answer is marked green where it stands in the text. A gap waits as one private-use letter meanwhile,
+   so marking an answer such as "7" never touches a gap's number. */
+const xGp=k=>'\uE000'+String.fromCharCode(0xE100+(+k)),xGb=(h,n)=>h.replace(/\uE000([\uE100-\uF8FF])/g,(m,c)=>{const k=c.charCodeAt(0)-0xE100;
+  return `<span class="xpg${String(k)===String(n)?' me':''}"${String(k)===String(n)?' aria-label="shu savolning bo‘sh joyi"':''}><sup>${k}</sup>______</span>`});
+function xEvH(h,ev){ev=(ev||[]).map(a=>String(a||'').trim()).filter(Boolean);if(!ev.length)return h;   /* outside tags only */
+  const re=new RegExp('(^|[^\\p{L}\\p{N}’\'-])('+ev.map(a=>esc(a).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}’\'-])','giu');
+  return h.split(/(<[^>]*>)/).map((x,i)=>i%2?x:x.replace(re,'$1<mark class="xev">$2</mark>')).join('')}
+function xTx(x,n,ev,r){return xGb(xEvH((r?rich:esc)(String(x==null?'':x)).replace(/\{\{(\d+)(?::[^}]*)?\}\}/g,(m,k)=>xGp(k)),ev),n).replace(/\n/g,'<br>')}
+function xPasH(Q,ev){const P=Q&&Q.pb;if(!P)return '';ev=ev?Q.ev:null;
+  if(P.side)return P.side.map(i=>`<div class="xpb"><b class="xpu">${esc(i[0])}${i[1]?'. '+esc(i[1]):''}</b>${i[2]?`<p class="xpu">${esc(i[2])}</p>`:''}</div>`).join('');
+  if(P.bx)return `<h3 class="xpu">${esc(P.bx.title||'')}</h3>`+String(P.bx.text||'').split(/\n\s*\n/).map(p=>`<p class="xpu">${xGb(xEvH(esc(p).replace(/\{(\d)\}/g,(m,k)=>xGp(k)),ev),Q.pn)}</p>`).join('');
+  return P.bl.map(b=>{
+    if(b.t==='h')return `<h3 class="xpu">${xEvH(rich(b.x),ev)}</h3>`;
+    if(b.t==='sub')return `<h4 class="xpu">${xEvH(rich(b.x),ev)}</h4>`;
+    if(b.t==='p'||b.t==='rp')return `<p class="xpu">${xTx(b.x,Q.pn,ev,1)}</p>`;
+    if(b.t==='box')return `<div class="xpb"><b class="xpu">${esc(b.n)}${b.title?'. '+esc(b.title):''}</b><p class="xpu">${xTx(b.x,Q.pn,ev,0)}</p></div>`;
+    if(b.t==='chips'&&Array.isArray(b.x))return `<div class="chips">${b.x.map(w=>w[0]==='~'?`<s>${esc(w.slice(1))}</s>`:`<span${(ev||[]).some(a=>norm(a)===norm(w))?' class="xev"':''}>${esc(w)}</span>`).join('')}</div>`;
+    return ''}).join('')}
+const xPasBox=(Q,ev)=>{const h=xPasH(Q,ev);return h?`<section class="xpm" aria-label="Matn"><p class="xpm-h">📖 Matn: javobni shu yerdan toping</p>${h}</section>`:''};
+function xQm(D,e,ex){const n=e.n,secs=ex?D.sections:D.sections.filter(s=>String(s.id)===e.x),s=(secs.length?secs:D.sections).find(s=>s.ans&&s.ans[n]);if(!s)return null;
+  const Q={acc:s.ans[n],t:'gap',ctx:'',opts:null,note:s.notes&&s.notes[n]?rich(s.notes[n]).replace(/\n/g,'<br>'):'',part:ex?s.label+(s.title?' · '+s.title:''):'',listen:s.kind==='listen'};
+  const q=(s.qs||[]).find(q=>String(q.n)===n);
+  if(q){if(q.t==='tfn'){Q.t='opt';Q.ctx=esc(q.q);Q.opts=[['TRUE','True'],['FALSE','False'],['NO INFORMATION','No information']]}
+    else if(q.t==='gap')Q.ctx=xGapCtx(q.q,n);
+    else if(Array.isArray(q.o)){Q.t='opt';Q.ctx=esc(q.q);Q.opts=q.o.map(o=>[String(o[0]),esc(o[1])])}
+    else Q.ctx=esc(q.q||'')}
+  else{const b=(s.blocks||[]).find(b=>b.t==='box'&&String(b.n)===n);
+    if(b)Q.ctx=`<b>${esc(b.title||'')}</b><span class="xc-para">${esc(b.x||'')}</span>`;
+    else{const re=new RegExp('\\{\\{'+n+'(?::([^}]*))?\\}\\}'),bl=(s.blocks||[]).find(b=>re.test(b.x||''));if(!bl)return null;
+      Q.ctx=xGapCtx(bl.x,n);const m=re.exec(bl.x);if(m&&m[1]){Q.t='sel';Q.opts=m[1].split('|').map(v=>[v,esc(v)])}}}
+  const side=(s.side&&s.side.items)||[],sel=s.sel&&s.sel[n];
+  if(Q.t==='gap'&&(sel||side.length&&Q.acc.every(a=>/^[A-Z]$/.test(a)))){Q.t='sel';Q.opts=(sel||side.map(i=>i[0])).map(L=>{const it=side.find(i=>i[0]===L);return [L,esc(L+(it&&it[1]?' — '+it[1]:''))]})}
+  else if(Q.t==='sel'&&side.length)Q.opts=Q.opts.map(([v,h])=>{const it=side.find(i=>i[0]===v);return [v,it&&it[1]?esc(v+' — '+it[1]):h]});   /* "Speaker 1 {{15:A|B|…}}": the letters get their places */
+  const im=(s.blocks||[]).find(b=>b.t==='img'&&b.src);if(im)Q.img={src:String(im.src),alt:String(im.alt||'')};   /* a map question needs its map */
+  /* Listening Part 1 ("choose the correct reply"): the question is what the speaker says, line "1. …" or "Speaker 1. …" of the script (the reply, the answer, is not in it) */
+  if(Q.listen&&!Q.ctx&&/^\d+$/.test(n)&&Array.isArray(s.script)){const re=new RegExp('^\\s*(?:speaker\\s+)?'+n+'[.):]\\s','i'),ln=s.script.map(String).find(x=>re.test(x));
+    if(ln)Q.ctx=`<span class="xc-say">🎧 «${esc(ln.replace(/^\s*(?:speaker\s+)?\d+[.):]\s*/i,'').trim())}»</span>`}
+  if(Q.listen&&s.marks&&Array.isArray(s.script)){const mk='['+n+']',sc=s.script.map(String),pi=sc.findIndex(x=>x.includes(mk));
+    if(pi>=0){const sp=x=>x.match(/[^.!?]+[.!?]*\s*/g)||[x];let ss=sp(sc[pi]),i=ss.findIndex(x=>x.includes(mk));
+      if(pi>0){const pv=sp(sc[pi-1]);pv[pv.length-1]=pv[pv.length-1].trimEnd()+'\n';ss=pv.concat(ss);i+=pv.length}   /* a dialogue: the line before can be what is answered */
+      let t=(ss[i]||'').trim();
+      for(let k=i-1;k>=0&&k>=i-4&&t.replace(/\[\d{1,2}\]/g,'').replace(/[^A-Za-z0-9]/g,'').length<40;k--)t=(ss[k]+t).trim();   /* a short sentence ("… buy it. [15]", "Oh, right. [27]"): the sentence(s) before it too */
+      Q.scr=esc(t.split(mk).map(x=>x.replace(/\[\d{1,2}\]/g,'')).join('\u0001')).replace('\u0001','<mark>'+mk+'</mark>').replace(/\n/g,'<br>')}}
+  /* 30.11.2026 afternoon: the task's instruction, the whole text (reading; a Part 2–3 box question already shows its own text, the B1
+     pack's people also need the texts A–H behind the letters), the right answer to mark in it (a gap's answer), and the exercise's own
+     audio (a mock has one file for the whole test, so none there) */
+  Q.ins=String(s.instr||'');Q.sid=String(s.id);Q.pn=n;
+  if(s.kind==='read'){const bl=s.blocks||[];
+    if(bl.some(b=>b.t==='box'&&String(b.n)===n)){if(side.some(i=>i[2]))Q.pb={side}}
+    else if(bl.some(b=>b.t==='p'||b.t==='rp'||b.t==='box'||b.t==='chips'))Q.pb={bl};
+    if(Q.pb&&Q.t==='gap')Q.ev=Q.acc}
+  if(Q.listen&&/\.mp3$/i.test(String(s.audio||''))&&!(D.exam&&D.exam.audio===s.audio))Q.au=String(s.audio);
+  return Q}
+const gNs=x=>[...String(x).matchAll(/\{\{(\d+)\}\}/g)].map(m=>m[1]);
+function gItems(sec){const out=[],nt=sec.notes||{};   /* the grammar page's itemsOf(): the numbers in its saved answers are these items, 1, 2, 3 … */
+  (sec.blocks||[]).forEach(b=>{if(b.t!=='row')return;const ns=gNs(b.x);if(ns.length)out.push({t:'gap',x:b.x,ns,q:b.q||'',say:b.say||'',note:nt[ns[0]]||''})});
+  (sec.qs||[]).forEach(q=>{const n=String(q.n),c={q:q.q||'',say:q.say||'',n,note:nt[q.n]||''};
+    if(q.t==='mcq')out.push({t:'mcq',...c,o:q.o});else if(q.t==='scr')out.push({t:'scr',...c});else if(q.t==='tap')out.push({t:'tap',...c});else if(q.t==='match')out.push({t:'match',...c});
+    else if(q.t==='gap'){const ns=gNs(q.x);if(ns.length)out.push({t:'gap',...c,x:q.x,ns,note:nt[ns[0]]||''})}});
+  return out}
+function xQgr(D,e){const s=D.sections.find(s=>String(s.id)===e.x);if(!s)return null;const it=gItems(s)[+e.n-1];if(!it)return null;
+  const Q={t:'none',ctx:'',note:it.note?rich(it.note).replace(/\n/g,'<br>'):'',part:'',say:it.say?esc(String(it.say).replace(/[\x00-\x1f]/g,'')):'',ins:String(s.instr||''),sid:String(s.id)};
+  const lead=it.q&&it.t!=='mcq'?rich(it.q)+'<br>':'';
+  if(it.t==='mcq'){Q.ctx=it.q?rich(it.q).replace(/_{3,}/g,'<span class="xc-gap">____</span>'):'';Q.opts=(it.o||[]).map(([L,t])=>[String(L),rich(t)]);Q.acc=s.ans[it.n]||[''];if(!it.say)Q.t='opt'}
+  else if(it.t==='gap'){Q.ctx=lead+rich(it.x).replace(/\n/g,'<br>').replace(/\{\{(\d+)\}\}/g,'<span class="xc-gap">____</span>');Q.ns=it.ns;Q.accs=it.ns.map(k=>s.ans[k]||['']);if(!it.say)Q.t='gaps'}
+  else Q.ctx=lead+(it.t==='scr'?'So‘zlardan gap tuzish':it.t==='tap'?'Kerakli so‘zlarni belgilash':'Juftliklarni topish');
+  return Q}
+function xQbx(T,e){const t=(Array.isArray(T)?T:[]).find(t=>String(t.id)===e.x),i=+e.n,a=t&&(t.ans||[])[i-1];if(a==null)return null;
+  const g=String(t.text||'').replace(/\{(\d)\}/g,(m,k)=>+k===i?'\u0001':'…'),x=((g.replace(/\n+/g,' ').match(/[^.!?]+[.!?]+/g)||[g]).find(s=>s.includes('\u0001'))||'').trim();
+  return {t:'gap',acc:[a],ctx:esc(x).replace('\u0001','<span class="xc-gap" aria-label="bo‘sh joy">____</span>'),note:'',part:'Test '+t.id+' · '+(t.title||''),
+    ins:'Har bir bo‘sh joyga BITTA so‘z yozing. Kerakli so‘z matnning boshqa joyida albatta bor.',pb:{bx:t},pn:String(i),ev:[a],sid:String(t.id)}}   /* the whole text (30.11.2026 afternoon) */
+function xQ(g,D,e){if(e.Q!==undefined)return e.Q;let Q=null;try{if(D)Q=g.k==='bx'?xQbx(D,e):g.k==='gr'?xQgr(D,e):xQm(D,e,g.k==='exam')}catch(x){Q=null}return e.Q=Q}
+const xPick=(g,v)=>{v=String(v==null?'':v);if(g.k==='gr'){const m=/^([A-Za-z])\)\s/.exec(v);if(m)return m[1]}return v};   /* grammar saved "B) went": the option is B */
+function xOpt(Q,v){const o=Q&&Q.opts&&Q.opts.find(o=>norm(o[0])===norm(v));if(!o)return '';return Q.t==='opt'&&o[0].length<3?`<i class="xl">${esc(o[0].toUpperCase())})</i> ${o[1]}`:o[1]}
+function xLab(g,Q,v){const raw=String(v==null?'':v);if(!norm(raw))return '<i class="xc-em">javob yozilmagan</i>';return (g.k!=='gr'&&xOpt(Q,raw))||esc(raw)}
+function xRight(g,Q,e){if(Q&&Q.t==='gap'&&Q.acc)return Q.acc.map(esc).join(' / ');if(Q&&(Q.t==='opt'||Q.t==='sel')&&Q.acc)return xOpt(Q,Q.acc[0])||esc(Q.acc[0]);return esc(e.c)}
+function xLinks(g,e){const u=encodeURIComponent,L=[];
+  if(g.k==='ex')L.push(/^[lr]b\d/.test(g.d)?`<a href="lb.html#d=${u(g.d)}&x=${u(g.x)}">Testni ochish →</a>`:`<a href="#d=${u(g.d)}&x=${u(g.x)}&q=${u(e.n)}">Mashqda ko‘rish →</a>`);
+  if(g.k==='exam'&&xHasExam(g.d))L.push(`<a href="#d=${u(g.d)}&x=all&q=${u(e.n)}">Testda ko‘rish →</a>`);
+  if(g.k==='gr')L.push(`<a href="grammar.html#d=${u(g.d)}&x=${u(g.x)}">Grammatika sahifasida ishlash →</a>`);
+  if(g.k==='bx')L.push(`<a href="./#/me/b/${u(g.x)}">Booster testini ochish →</a>`);
+  return `<div class="xc-l">${L.join('')}</div>`}
+const xImg=im=>`<figure class="mapfig xc-img"><img src="${esc(im.src)}" alt="${esc(im.alt)}" loading="lazy" onclick="this.parentNode.classList.toggle('zoom')"><figcaption>Kattalashtirish uchun bosing</figcaption></figure>`;
+function xCard(g,e,Q,im){let ops='';
+  if(Q&&Q.t==='opt'&&Q.opts){const acc=(Q.acc||[]).map(norm),me=norm(xPick(g,e.a));
+    ops=`<ul class="xc-op">${Q.opts.map(([v,h])=>{const r=acc.includes(norm(v)),w=!r&&norm(v)===me;return `<li class="${r?'r':w?'w':''}"><i>${esc(v.length<3?v.toUpperCase()+')':'')}</i><span>${h}${r?' ✓':w?' ✗':''}</span></li>`}).join('')}</ul>`}
+  return `<article class="xc${e.fixed?' fx':''}"><div class="xc-h"><span class="num">${esc(e.n)}</span>${Q&&Q.part?`<span class="xc-p">${esc(Q.part)}</span>`:''}${e.wrong>1?`<em class="xc-r">${e.wrong} marta xato</em>`:''}${e.fixed?'<em class="xc-f">✓ Tuzatildi</em>':''}</div>
+    ${im?xImg(im):''}${Q&&Q.ctx?`<div class="xc-q">${Q.say?'🎧 ':''}${Q.ctx}</div>`:''}${ops||`<div class="xc-a"><p class="w"><small>Sizning javobingiz</small><b>${xLab(g,Q,e.a)}</b></p><p class="r"><small>To‘g‘ri javob</small><b>${xRight(g,Q,e)}</b></p></div>`}
+    ${ops&&!norm(e.a)?'<p class="xc-em2">Javob belgilanmagan edi.</p>':''}${Q&&Q.say?`<p class="xc-s">🎧 <i>${Q.say}</i></p>`:''}${Q&&Q.scr?`<p class="xc-s">🎧 Skriptdan: ${Q.scr}</p>`:''}${Q&&Q.note?`<div class="nt"><span class="k">Tahlil</span>${Q.note}</div>`:''}${Q&&Q.pb?`<details class="xpd"><summary>📖 Matnni ko‘rish</summary><div class="xpm in">${xPasH(Q,true)}</div></details>`:''}${xLinks(g,e)}</article>`}
+function xBody(g,E){if(!g.Dst)return '<div class="xg-ld">Savollar yuklanmoqda…</div>';
+  const seen={};   /* a picture (the map) once per group, on its first question */
+  return (g.Dst==='err'?'<div class="xg-ld">Savol matni yuklanmadi (internet). Javoblaringiz quyida.</div>':'')+E.map(e=>{const Q=g.Dst==='ok'?xQ(g,g.D,e):null,im=Q&&Q.img&&!seen[Q.img.src]?(seen[Q.img.src]=1,Q.img):null;return xCard(g,e,Q,im)}).join('')}
+function xGroup(g,E){const o=!!XB.open[g.gk],rp=E.filter(e=>!e.fixed&&e.wrong>1).length;
+  return `<section class="xg" data-g="${esc(g.gk)}"><button type="button" class="xg-h" aria-expanded="${o}"><span class="xg-ic" style="--sc:${XSKC[g.sk]}" aria-hidden="true">${XSKI[g.sk]||'•'}</span>
+    <span class="xg-t"><b>${esc(xTitle(g))}</b><small>${xDate(g.at)} · ${XSKN[g.sk]}${g.k==='exam'?' · mock':g.k==='bx'?' · Booster':''}${rp&&XB.st!=='rep'?` · ${rp} tasi takroriy`:''}</small></span>
+    <span class="xg-n${XB.st==='fixed'?' z':''}">${E.length}</span></button><div class="xg-b"${o?'':' hidden'}>${o?xBody(g,E):''}</div></section>`}
+/* 30.11.2026 evening: a second call while the material is still loading (the list opened it, or the practice fetched it ahead) waits for
+   that same load; it returned at once before, so the practice skipped every question of a material that was still loading */
+async function xLoad(g){if(g.Dst)return;if(g.busy)return g.busy;
+  g.busy=(async()=>{try{g.D=await xDoc(g);g.Dst=g.D?'ok':'none'}catch(e){g.Dst='err'}})();await g.busy;g.busy=0;
+  const el=document.querySelector(`.xg[data-g="${CSS.escape(g.gk)}"] .xg-b`);if(el&&!el.hidden){el.innerHTML=xBody(g,g.E.filter(xIn));watermark()}}
+function xList(){
+  XB.run=null;$('#foot').hidden=true;$('#ttl').textContent='Xatolarim';$('#sub').textContent='General English 3 · xatolar ustida ishlash';
+  const D=XB.G.filter(xDocOk),G=D.filter(xSkOk),cnt=(A,f)=>A.reduce((s,g)=>s+g.E.filter(f).length,0);
+  const due=cnt(G,e=>!e.fixed),rep=cnt(G,e=>!e.fixed&&e.wrong>1),fx=cnt(G,e=>e.fixed),prac=XB.st==='fixed'?0:cnt(G,e=>!e.fixed&&(XB.st!=='rep'||e.wrong>1));
+  const vis=G.map(g=>({g,E:g.E.filter(xIn)})).filter(o=>o.E.length);
+  if(XB.first){XB.first=false;if(vis[0])XB.open[vis[0].g.gk]=1}
+  const sks=XSKO.filter(k=>D.some(g=>g.sk===k));
+  const hero=`<section class="xb-hero"><h1>Xatolarim</h1><p>Darslik mashqlaridagi xatolaringiz bir joyda: savol, sizning javobingiz, to‘g‘ri javob va tahlil.</p>
+    <div class="xb-st"><div><b>${due}</b><span>takrorlash kerak</span></div><div><b>${rep}</b><span>takroriy xato</span></div><div><b>${fx}</b><span>tuzatildi</span></div></div>
+    ${prac?`<button type="button" class="xb-go" id="xgo">Xatolar ustida ishlash · ${prac} ta</button>`:''}</section>`;
+  const chips=sks.length>1?`<nav class="xb-f" aria-label="Ko‘nikma">${['all',...sks].map(k=>`<button type="button" data-sk="${k}" aria-pressed="${XB.sk===k}">${k==='all'?'Hammasi':XSKN[k]} <small>${cnt(D.filter(g=>k==='all'||g.sk===k),e=>!e.fixed)}</small></button>`).join('')}</nav>`:'';
+  const tabs=`<div class="xb-t" role="group" aria-label="Holat">${[['due','Takrorlash kerak',due],['rep','Takroriy',rep],['fixed','Tuzatildi',fx]].map(([k,l,c])=>`<button type="button" data-st="${k}" aria-pressed="${XB.st===k}">${l} (${c})</button>`).join('')}</div>`;
+  const mf=H.m?`<p class="xb-m">Faqat: ${esc(D[0]?xTitle(D[0]):H.m)} · <a href="#xato">hammasini ko‘rish</a></p>`:'';
+  const empty=!XB.G.length?`<div class="xb-e"><b>Hali xato yo‘q</b>Darslik mashqlarini ishlang: tekshirilgan har bir xatoingiz shu yerda chiqadi.<br><a href="./#/me">Bosh sahifaga</a></div>`
+    :`<div class="xb-e"><b>${XB.st==='fixed'?'Hali tuzatilgan xato yo‘q':'Bu yerda xato yo‘q 👏'}</b>${XB.st==='fixed'?'Xatolar ustida ishlang: to‘g‘ri javob bergan savollaringiz shu yerga o‘tadi.':'Boshqa bo‘limni tanlang yoki yangi mashq ishlang.'}</div>`;
+  $('#main').innerHTML=`<div class="xb">${hero}${XB.G.length?chips+tabs:''}${mf}<div id="xgl">${vis.length?vis.map(o=>xGroup(o.g,o.E)).join(''):empty}</div>
+    <p class="xb-note">${XB.off?`Internet yo‘q: oxirgi nusxa ko‘rsatilmoqda (${xDate(XB.off)}). `:''}«Tuzatildi»: keyingi tekshiruvda yoki shu sahifada to‘g‘ri javob berilgan savol. Ro‘yxat oxirgi 400 ta tekshiruvdan tuziladi.</p></div>`;
+  watermark();vis.forEach(o=>{if(XB.open[o.g.gk])xLoad(o.g)})}
+function xClick(e){if(!('xato' in H))return;const t=e.target;
+  const h=t.closest('.xg-h');if(h){const gk=h.parentNode.dataset.g,g=XB.G.find(x=>x.gk===gk);if(!g)return;XB.open[gk]=!XB.open[gk];
+    const b=h.nextElementSibling;h.setAttribute('aria-expanded',String(!!XB.open[gk]));b.hidden=!XB.open[gk];if(XB.open[gk]){b.innerHTML=xBody(g,g.E.filter(xIn));watermark();xLoad(g)}return}
+  const sk=t.closest('[data-sk]');if(sk){XB.sk=sk.dataset.sk;xList();return}
+  const st=t.closest('[data-st]');if(st){XB.st=st.dataset.st;xList();return}
+  if(t.closest('#xgo')){xPrac();return}
+  const o=t.closest('.xp-c .opt');if(o&&XB.run&&!XB.run.K){xCheck(o.dataset.v);return}}
+/* practice: the mistakes of the chosen part of the list, one by one, the answer hidden until checked (repeated mistakes first) */
+function xPrac(){const L=[];XB.G.filter(g=>xSkOk(g)&&xDocOk(g)).forEach(g=>g.E.forEach(e=>{if(!e.fixed&&(XB.st!=='rep'||e.wrong>1))L.push([g,e])}));
+  L.sort((a,b)=>(b[1].wrong-a[1].wrong)||(b[1].at-a[1].at));XB.run={L,pos:-1,ok:0,done:0,skip:0};scrollTo(0,0);xNext()}
+async function xNext(){const R=XB.run;if(!R)return;
+  for(let p=R.pos+1;p<R.L.length;p++){const[g,e]=R.L[p];
+    if(!g.Dst){$('#main').innerHTML='<div class="xb"><div class="xp-c"><div class="xg-ld">Savol yuklanmoqda…</div></div></div>';await xLoad(g);if(XB.run!==R)return}
+    const Q=g.Dst==='ok'?xQ(g,g.D,e):null;
+    if(Q&&((Q.t==='opt'||Q.t==='sel')&&Q.opts&&Q.acc||Q.t==='gap'&&Q.acc||Q.t==='gaps'&&Q.accs)){R.pos=p;R.Q=Q;R.K=null;R.v=null;xDraw();
+      const nx=R.L[p+1];if(nx&&!nx[0].Dst)xLoad(nx[0]);return}
+    R.skip++}
+  xEnd()}
+function xDraw(){const R=XB.run,[g,e]=R.L[R.pos],Q=R.Q,k=R.K,last=!R.L.slice(R.pos+1).length;
+  $('#ttl').textContent='Xatolar ustida ishlash';$('#sub').textContent=xTitle(g);
+  let inp='';
+  if(Q.t==='opt')inp=`<div class="opts">${Q.opts.map(([v,h])=>{const r=k&&(Q.acc||[]).map(norm).includes(norm(v)),w=k&&!r&&norm(v)===norm(R.v);
+    return `<button type="button" class="opt${r?' right':w?' wrong':''}" data-v="${esc(v)}"${k?' disabled':''}><i>${esc(v.length<3?v.toUpperCase():'•')}</i><span>${h}</span></button>`}).join('')}</div>`;
+  else if(Q.t==='sel')inp=`<div class="xp-in"><select id="xpv" aria-label="Javob"${k?' disabled':''}><option value="">Tanlang…</option>${Q.opts.map(([v,h])=>`<option value="${esc(v)}"${k&&v===R.v?' selected':''}>${h.replace(/<[^>]+>/g,'')}</option>`).join('')}</select></div>`;
+  else if(Q.t==='gap')inp=`<div class="xp-in"><input id="xpv" value="${k?esc(R.v):''}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Javobingiz" aria-label="Javob"${k?' disabled':''}></div>`;
+  else inp=`<div class="xp-in">${Q.ns.map((n,i)=>`<input data-i="${i}" value="${k?esc((R.v||[])[i]||''):''}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${Q.ns.length>1?(i+1)+'-bo‘sh joy':'Javobingiz'}" aria-label="${i+1}-bo‘sh joy"${k?' disabled':''}>`).join('')}</div>`;
+  const right=Q.t==='gaps'?Q.accs.map(a=>esc(a[0])).join(' / '):xRight(g,Q,e);
+  const fb=k?`<div class="xp-fb ${k.ok?'ok':'bad'}" role="status"><b>${k.ok?'✓ To‘g‘ri! Bu xato tuzatildi.':'✗ Xato'}</b>${k.ok?'':`<p>To‘g‘ri javob: <b>${right}</b></p>`}${Q.scr?`<p class="xc-s">🎧 Skriptdan: ${Q.scr}</p>`:''}${Q.note?`<div class="nt"><span class="k">Tahlil</span>${Q.note}</div>`:''}</div>`:'';
+  /* 30.11.2026 afternoon: the instruction, an exercise's own audio, the script on request (listening) and the whole text under the card
+     (reading); after checking, the right answer is marked in that text */
+  const lis=Q.listen?(Q.au?`<p class="xp-src">🎧 Audioni qayta tinglashingiz mumkin:</p><audio class="xpau" controls preload="none" src="${esc(Q.au)}"></audio>`
+    :`<p class="xp-src">🎧 Audio bu yerda yo‘q: savolni o‘qing va eslab javob bering${Q.scr?' yoki skriptdan toping':''}.</p>`):'';
+  $('#main').innerHTML=`<div class="xb"><div class="xp-top"><b>${R.pos+1} / ${R.L.length}</b><span class="xp-bar"><i style="width:${Math.round((R.pos+(k?1:0))/R.L.length*100)}%"></i></span><b>✓ ${R.ok}</b></div>
+    <article class="xp-c"><p class="xp-src">${esc(xTitle(g))}${Q.part?' · '+esc(Q.part):''} · ${esc(e.n)}-savol${e.wrong>1?` · ${e.wrong} marta xato qilingan`:''}</p>
+    ${Q.ins?`<p class="xp-ins">${esc(Q.ins)}</p>`:''}${lis}${Q.img?xImg(Q.img):''}${Q.ctx?`<div class="xc-q">${Q.ctx}</div>`:''}${inp}${Q.scr&&!k?`<details class="xps"><summary>📜 Skriptdan topish</summary><p>${Q.scr}</p></details>`:''}<div id="xpfb">${fb}</div></article>${xPasBox(Q,!!k)}</div>`;
+  watermark();
+  const f=$('#footin');$('#foot').hidden=false;
+  f.innerHTML=`<button class="alt" id="xpx">‹ Ro‘yxat</button><button id="xpn"${!k&&Q.t==='opt'?' disabled style="opacity:.55"':''}>${k?(last?'Natija':'Keyingi savol →'):Q.t==='opt'?'Javobni tanlang':'Tekshirish'}</button>`;
+  $('#xpx').onclick=()=>{xSum();xList();scrollTo(0,0)};
+  $('#xpn').onclick=()=>{if(k){xNext();scrollTo(0,0)}else xCheck()};
+  document.querySelectorAll('.xp-in input').forEach((i,j,all)=>i.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();if(all[j+1]&&!norm(all[j+1].value))all[j+1].focus();else xCheck()}));
+  const fi=document.querySelector('.xp-in input:not([disabled])');if(fi&&matchMedia('(hover:hover)').matches)fi.focus({preventScroll:true});
+  if(k)$('#xpfb').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function xCheck(v){const R=XB.run;if(!R||R.K)return;const Q=R.Q,[g,e]=R.L[R.pos];let ok=false;
+  if(Q.t==='gaps'){const vs=[...document.querySelectorAll('.xp-in input')].map(i=>i.value);if(vs.some(x=>!norm(x))){FEEL.play('warn');toast('Avval bo‘sh joyni to‘ldiring.');return}R.v=vs;ok=Q.accs.every((a,i)=>isOk(vs[i],a))}
+  else{if(v==null){const el=$('#xpv');v=el?el.value:''}if(!norm(v)){FEEL.play('warn');toast(Q.t==='sel'?'Avval javobni tanlang.':'Avval javobni yozing.');return}R.v=v;ok=isOk(v,Q.acc)}
+  R.K={ok};R.done++;FEEL.play(ok?'correct':'wrong');
+  if(ok){R.ok++;const L=xLocal();L[e.key]={at:Date.now()};lset(XLK(),JSON.stringify(L));e.fixed=true}
+  xDraw()}
+function xEnd(){const R=XB.run;xSum();const pc=R.done?Math.round(R.ok/R.done*100):0;
+  $('#ttl').textContent='Xatolarim';$('#sub').textContent='Natija';
+  $('#main').innerHTML=`<div class="xb"><div class="xp-end"><div class="ring" style="--p:${pc}"><span>${R.ok}/${R.done}</span></div>
+    <h2>${!R.done?'Bu yerda ishlanadigan savol topilmadi':R.ok===R.done?'Barakalla! Hammasi tuzatildi':R.ok?R.ok+' ta xato tuzatildi':'Hali tuzatilmadi'}</h2>
+    <p>${R.done?'Tuzatilgan xatolar «Tuzatildi» bo‘limiga o‘tdi. Qolganlari ustida keyinroq yana ishlang.':''}${R.skip?` ${R.skip} ta savolni bu yerda ishlab bo‘lmaydi (masalan, gap tuzish, juftlash yoki matni yuklanmagan savol): ularni o‘z sahifasida ishlang.`:''}</p></div></div>`;
+  const f=$('#footin');$('#foot').hidden=false;f.innerHTML='<button id="xpb">Ro‘yxatga qaytish</button>';$('#xpb').onclick=()=>{xList();scrollTo(0,0)};
+  FEEL.play(R.done&&R.ok===R.done?'celebrate':'complete')}
+async function xatoPage(){
+  document.title='EDUNEST · Xatolarim';$('#ttl').textContent='Xatolarim';$('#sub').textContent='General English 3 · xatolar ustida ishlash';
+  $('#back').textContent='← Bosh sahifa';$('#back').href='./#/me';$('#jump').hidden=true;$('#foot').hidden=true;
+  if(!isStu()){fail('Avval kiring','Xatolarim sahifasi o‘quvchilar uchun. Platformaga kiring.');return}
+  watermark();document.addEventListener('click',xClick);
+  $('#main').innerHTML='<div class="msg"><div class="spin"></div><p>Xatolar yuklanmoqda…</p></div>';
+  let rows=null;
+  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+    const j=await (await fetch(CLOUD_URL+'?action=myans&id='+encodeURIComponent(SESSION.id)+'&t='+encodeURIComponent(SESSION.t),{signal:ctl.signal,cache:'no-store'})).json();clearTimeout(t);
+    if(j&&j.ok&&Array.isArray(j.r)){rows=j.r;const s=JSON.stringify({t:Date.now(),r:rows});if(s.length<4e5)lset(XCK(),s)}
+    else if(j&&j.error==='auth'){fail('Qayta kiring','Kirish muddati tugagan. Platformaga qaytadan kiring.');return}}
+  catch(e){}
+  if(!rows){let c=null;try{c=JSON.parse(ls(XCK())||'null')}catch(e){}if(c&&Array.isArray(c.r)){rows=c.r;XB.off=c.t||1}}
+  if(!rows){$('#main').innerHTML='<div class="xb"><div class="xb-e"><b>Yuklanmadi</b>Internetni tekshirib, qayta urinib ko‘ring.<br><button type="button" id="xrt">Qayta urinish</button></div></div>';$('#xrt').onclick=()=>location.reload();return}
+  const q=xQueue().filter(a=>!rows.some(r=>r.d===a.d&&String(r.x)===a.x&&r.ok===a.ok&&r.of===a.of&&Math.abs(r.at-a.at)<9e5));
+  xBuild(rows.concat(q));xList()}
+/* boot() (below) is the AI pages' entry too and stays exactly as it was: the new page starts through this small wrapper */
+{const boot0=boot;boot=function(){return 'xato' in H?xatoPage():boot0()}}
 addEventListener('hashchange',()=>location.reload());
 /* sound, vibration and press feedback (FEEL, top of this script; 26.11.2026). AI Speaking and AI Writing keep exactly their own
    behaviour: no feedback on those pages (writing tasks switch it off in render()). Sounds wait while the listening audio plays and
