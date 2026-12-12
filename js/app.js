@@ -2565,7 +2565,7 @@ async function bxFlush(){if(!store(bxQ())||!P)return;const S=bxS();
   const data=Object.assign({},S,{key:U.id,name:P.student.name,group:P.student.group,updated:Date.now()});
   try{const j=await cpost({action:'save',app:'booster',key:U.id,data});if(j&&j.ok)store(bxQ(),null)}catch(e){}}
 function bxSave(){const S=bxS();S.updated=Date.now();store(bxQ(),JSON.stringify({tests:S.tests,updated:S.updated}));store(ST+'p:'+U.id,JSON.stringify(P));bxFlush()}
-const bxNorm=s=>String(s||'').toLowerCase().replace(/[’‘`]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
+const bxNorm=s=>String(s||'').toLowerCase().replace(/[’‘`ʼʻ´′‛]/g,"'").replace(/^[\s"'.,;:!?()]+|[\s"'.,;:!?()]+$/g,'').replace(/\s+/g,' ');
 const bxRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const bxFmt=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const bxShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
