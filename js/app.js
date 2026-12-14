@@ -1462,6 +1462,7 @@ function bindFx(){const s=$('#fxSnd'),h=$('#fxHap');
   if(h)h.onchange=()=>{FEEL.set('hap',h.checked);if(h.checked)FEEL.haptic('success')}}
 function bindProf(){const b=$('#pfAv');if(b)b.onclick=avPick;
   if(!G3P){const r=$('#pfRasm'),f=$('#pfRamka'),sh=$('#pfShare');if(r)r.onclick=avPick;if(f)f.onclick=frPick;if(sh)sh.onclick=()=>{sfx('tap');shareCard()};
+    const mq=$('#pfMaq');if(mq)mq.onclick=()=>{if(window.EdunestIntro)EdunestIntro.play({mode:'show'})};   /* 15.12.2026: EDUNEST opening scene, Maqtanish */
     document.querySelectorAll('.lrk[data-rk]').forEach(li=>{const open=()=>lrkOpen(+li.dataset.rk);li.onclick=open;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}})}
   bindFx()}
 function avPickG3(){const a=actOf(P),cur=P.av||'';
@@ -1491,7 +1492,7 @@ function pf2Top(p){const s=p.student,x=p.xp||{T:0},a=actOf(p),li=lvIdx(x.T),r=RK
     <div class="pf2-km"><b>${x.T}<small>km</small></b><span>${q?'qarz '+q+' km · ':''}Ramka: ${esc(frName(f))}</span></div>
     <div class="pf2-bar" role="img" aria-label="Keyingi darajagacha ${pct}%"><b style="width:${pct}%"></b></div>
     <p class="pf2-nx">${n?`Keyingi daraja: <b>${n[1]} ${esc(n[2])}</b> · yana <b>${n[0]-x.T} km</b>`:'<b>🌌 Eng yuqori daraja!</b> Siz — Koinot chempioni.'}</p>
-    <div class="pf2-acts"><button type="button" id="pfRasm"><span aria-hidden="true">🖼️</span>Rasm</button><button type="button" id="pfRamka"><span aria-hidden="true">⭕</span>Ramka</button><button type="button" class="pri" id="pfShare"><span aria-hidden="true">📤</span>Ulashish</button></div>
+    <div class="pf2-acts"><button type="button" id="pfRasm"><span aria-hidden="true">🖼️</span>Rasm</button><button type="button" id="pfRamka"><span aria-hidden="true">⭕</span>Ramka</button><button type="button" class="pri" id="pfShare"><span aria-hidden="true">📤</span>Ulashish</button><button type="button" id="pfMaq"><span aria-hidden="true">✨</span>Maqtanish</button></div>
     <div class="pf2-chips"><span>🔥 ${a.cur} kun ketma-ket</span>${me&&me.p?`<span>🏁 Hafta poygasi: ${me.p}-o‘rin</span>`:''}<span>🎁 ${gifts} ta sovg‘a</span></div></section>`}
 /* the 14 ranks (mockup part 2): each in its own frame with the student's picture, its XP, frame and rank picture, and where the student
    is: ✓ o‘tilgan / ● siz shu yerdasiz / 🔒 yana N XP. A row opens a big preview */

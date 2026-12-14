@@ -1923,7 +1923,7 @@ body.dark .pf2{background:linear-gradient(165deg,var(--rk4,#C2410C40) 0%,var(--c
 .pf2-bar{height:10px;border-radius:99px;background:var(--track);overflow:hidden}
 .pf2-bar>b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--red),#FF8A4C)}
 .pf2-nx{margin:0;font-size:13.5px;color:var(--mute)}.pf2-nx b{color:var(--head)}
-.pf2-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pf2-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pf2-acts button{border:1px solid var(--line);background:var(--card);color:var(--head);border-radius:14px;padding:10px 4px;font:700 13px Onest,sans-serif;cursor:pointer;display:grid;gap:2px;justify-items:center}
 .pf2-acts button span{font-size:20px;line-height:1.2}.pf2-acts button:hover{border-color:var(--mute)}
 .pf2-acts button.pri{background:var(--red);border-color:var(--red);color:#fff}
